@@ -1027,4 +1027,897 @@
           </div>
         </div>
         <div class="field-group">
-          <label class
+          <label class="field-label" for="notesInput">Notes (optional)</label>
+          <input id="notesInput" type="text" class="input" placeholder="Hiccups, spit-up, fridge/freezer stash..." />
+        </div>
+      </div>
+
+      <button id="saveEntryBtn" type="button" class="primary-btn">Save Entry</button>
+    </section>
+
+    <!-- ==================== TAB 2: HISTORY ==================== -->
+    <section id="tab-history" class="hidden">
+      <div class="history-toolbar">
+        <div class="filter-scroll" id="filterBar">
+          <button type="button" class="filter-chip active" data-filter="All">All</button>
+          <button type="button" class="filter-chip" data-filter="Bottles">Bottles</button>
+          <button type="button" class="filter-chip" data-filter="Pumping">Pumping</button>
+          <button type="button" class="filter-chip" data-filter="Nursing">Nursing</button>
+          <button type="button" class="filter-chip" data-filter="Diapers">Diapers</button>
+          <button type="button" class="filter-chip" data-filter="Other">Sleep/Other</button>
+        </div>
+        <button id="sortToggleBtn" type="button" class="sort-btn">↓ Newest</button>
+      </div>
+      <div id="historyList"></div>
+    </section>
+
+    <!-- ==================== TAB 3: SUMMARY ==================== -->
+    <section id="tab-summary" class="hidden">
+      <div id="summaryList"></div>
+    </section>
+
+    <!-- ==================== TAB 4: DOCTOR / MILESTONES ==================== -->
+    <section id="tab-doctor" class="hidden">
+      <div class="card">
+        <p class="section-label">Log Pediatrician Visit / Milestone</p>
+        <div class="field-row">
+          <div>
+            <label class="field-label" for="docDate">Visit Date</label>
+            <input id="docDate" type="date" class="input" />
+          </div>
+          <div>
+            <label class="field-label" for="docWeight">Weight (lb / oz)</label>
+            <input id="docWeight" type="text" class="input" placeholder="e.g. 7 lb 8 oz" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div>
+            <label class="field-label" for="docLength">Length (in)</label>
+            <input id="docLength" type="text" class="input" placeholder="e.g. 20.5 in" />
+          </div>
+          <div>
+            <label class="field-label" for="docHead">Head Circ. (cm/in)</label>
+            <input id="docHead" type="text" class="input" placeholder="e.g. 34.5 cm" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="docNotes">Questions / Notes</label>
+          <input id="docNotes" type="text" class="input" placeholder="Feeding amounts, jaundice check, Vitamin D..." />
+        </div>
+        <button id="saveDocBtn" type="button" class="primary-btn" style="margin-top: 10px;">Save Visit Note</button>
+      </div>
+
+      <div id="doctorList"></div>
+    </section>
+  </main>
+
+  <!-- ======================== BOTTOM NAVIGATION ======================== -->
+  <nav class="bottom-nav">
+    <div class="nav-inner">
+      <button type="button" class="nav-btn active" data-tab="log">
+        <span class="nav-icon">➕</span>
+        <span>Quick Log</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="history">
+        <span class="nav-icon">📋</span>
+        <span>History</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="summary">
+        <span class="nav-icon">📊</span>
+        <span>Summary</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="doctor">
+        <span class="nav-icon">🩺</span>
+        <span>Doctor</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ======================== DELETE CONFIRM MODAL (HIDDEN BY DEFAULT) ======================== -->
+  <div id="deleteModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal-box">
+      <div class="modal-emoji">🗑️</div>
+      <h3 id="deleteModalTitle" class="modal-title">Delete this entry?</h3>
+      <p class="modal-desc">This will remove the entry from your local tracker.</p>
+      <div class="modal-actions">
+        <button id="cancelDeleteBtn" type="button" class="btn-secondary">Cancel</button>
+        <button id="confirmDeleteBtn" type="button" class="btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== EDIT ENTRY MODAL (HIDDEN BY DEFAULT) ======================== -->
+  <div id="editModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-box modal-left">
+      <h3 id="editModalTitle" class="modal-title" style="text-align:center; margin-bottom:14px;">Edit Entry</h3>
+      <div class="field-group">
+        <label class="field-label" for="editEvent">Event Type</label>
+        <select id="editEvent" class="input">
+          <option value="Formula Bottle">🍼 Formula Bottle</option>
+          <option value="Pumped Bottle">🥛 Pumped Bottle</option>
+          <option value="Pumping">🧴 Pumping (Output / Stash)</option>
+          <option value="Nursing">🤱 Nursing</option>
+          <option value="Wet Diaper">💧 Wet Diaper</option>
+          <option value="Poop">💩 Poop</option>
+          <option value="Sleep/Other">😴 Sleep / Other</option>
+        </select>
+      </div>
+      <div class="field-group" id="editBottleGroup">
+        <label class="field-label" for="editAmount">Amount (mL)</label>
+        <input id="editAmount" type="number" inputmode="numeric" min="0" max="300" class="input" />
+      </div>
+      <div id="editNursingGroup" class="hidden">
+        <div class="field-row">
+          <div>
+            <label class="field-label" for="editSide">Side</label>
+            <select id="editSide" class="input">
+              <option value="Left">Left</option>
+              <option value="Right">Right</option>
+              <option value="Both">Both</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="editDuration">Duration (min)</label>
+            <input id="editDuration" type="number" inputmode="numeric" min="0" max="180" class="input" />
+          </div>
+        </div>
+      </div>
+      <div class="field-row">
+        <div>
+          <label class="field-label" for="editDate">Date</label>
+          <input id="editDate" type="date" class="input" />
+        </div>
+        <div>
+          <label class="field-label" for="editTime">Time</label>
+          <input id="editTime" type="time" class="input" />
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="editNotes">Notes</label>
+        <input id="editNotes" type="text" class="input" placeholder="Optional notes..." />
+      </div>
+      <div class="modal-actions" style="margin-top: 16px;">
+        <button id="cancelEditBtn" type="button" class="btn-secondary">Cancel</button>
+        <button id="saveEditBtn" type="button" class="btn-accent">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== TOAST NOTIFICATION ======================== -->
+  <div id="toast" class="toast" role="status" aria-live="polite">Saved!</div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'newborn_tracker_logs_v2';
+      const DOCTOR_KEY = 'newborn_tracker_doctor_v1';
+      const THEME_KEY = 'newborn_tracker_theme_v1';
+
+      // Exact 31 historical entries from Google Sheet (Dec 19–21, 2026)
+      const SEED_ENTRIES = [
+        { date: '2026-12-19', time: '14:30', event: 'Nursing', side: 'Both', duration: 60, amount: 0, notes: 'From hospital log (60/25ml entry; paired with 25 mL bottle below)' },
+        { date: '2026-12-19', time: '14:30', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 25, notes: 'From hospital log (60/25ml)' },
+        { date: '2026-12-19', time: '16:25', event: 'Poop', side: 'N/A', duration: 0, amount: 0, notes: 'Stool circled on hospital log (4:25)' },
+        { date: '2026-12-19', time: '17:15', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 25, notes: 'From hospital log' },
+        { date: '2026-12-19', time: '18:10', event: 'Poop', side: 'N/A', duration: 0, amount: 0, notes: 'Stool noted on hospital log (6:10)' },
+        { date: '2026-12-19', time: '20:25', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 25, notes: 'From hospital log' },
+        { date: '2026-12-19', time: '23:40', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 20, notes: 'From hospital log' },
+        { date: '2026-12-20', time: '01:50', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 25, notes: 'From hospital log' },
+        { date: '2026-12-20', time: '05:50', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 30, notes: 'From hospital log' },
+        { date: '2026-12-20', time: '09:30', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 22, notes: 'From hospital log' },
+        { date: '2026-12-20', time: '11:14', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 10, notes: 'From hospital log' },
+        { date: '2026-12-20', time: '14:10', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 18, notes: 'From hospital log' },
+        { date: '2026-12-20', time: '14:10', event: 'Poop', side: 'N/A', duration: 0, amount: 0, notes: 'Stool circled on hospital log (2:10 PM row)' },
+        { date: '2026-12-20', time: '15:23', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 18, notes: 'From hospital log' },
+        { date: '2026-12-20', time: '18:50', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 5, notes: '' },
+        { date: '2026-12-20', time: '21:30', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 40, notes: '' },
+        { date: '2026-12-20', time: '11:20', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 30, notes: '' },
+        { date: '2026-12-21', time: '02:20', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 30, notes: '' },
+        { date: '2026-12-21', time: '06:15', event: 'Poop', side: 'N/A', duration: 0, amount: 0, notes: '' },
+        { date: '2026-12-21', time: '06:25', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 10, notes: '' },
+        { date: '2026-12-21', time: '09:45', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 20, notes: '' },
+        { date: '2026-12-21', time: '10:50', event: 'Poop', side: 'N/A', duration: 0, amount: 0, notes: '' },
+        { date: '2026-12-21', time: '12:50', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 25, notes: '' },
+        { date: '2026-12-21', time: '15:30', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 10, notes: '' },
+        { date: '2026-12-21', time: '17:25', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 25, notes: '' },
+        { date: '2026-12-21', time: '07:23', event: 'Poop', side: 'N/A', duration: 0, amount: 0, notes: '' },
+        { date: '2026-12-21', time: '19:35', event: 'Nursing', side: 'Left', duration: 10, amount: 0, notes: '' },
+        { date: '2026-12-21', time: '19:45', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 5, notes: '' },
+        { date: '2026-12-21', time: '20:50', event: 'Poop', side: 'N/A', duration: 0, amount: 0, notes: "Too worked up to eat, that's how we knew" },
+        { date: '2026-12-21', time: '21:55', event: 'Pumped Bottle', side: 'Bottle', duration: 0, amount: 35, notes: '' },
+        { date: '2026-12-21', time: '22:15', event: 'Formula Bottle', side: 'Bottle', duration: 0, amount: 40, notes: '' }
+      ];
+
+      // State
+      let entries = [];
+      let doctorNotes = [];
+      let selectedEvent = 'Formula Bottle';
+      let selectedSide = 'Both';
+      let activeFilter = 'All';
+      let sortNewestFirst = true;
+      let pendingDeleteId = null;
+      let pendingEditId = null;
+
+      // Safe localStorage helpers
+      function loadLogs() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (e) {}
+        return SEED_ENTRIES.map((item, i) => ({ id: 'seed-' + (i + 1), ...item }));
+      }
+
+      function saveLogs() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+        } catch (e) {}
+      }
+
+      function loadDoctor() {
+        try {
+          const raw = localStorage.getItem(DOCTOR_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch (e) {}
+        return [];
+      }
+
+      function saveDoctor() {
+        try {
+          localStorage.setItem(DOCTOR_KEY, JSON.stringify(doctorNotes));
+        } catch (e) {}
+      }
+
+      // Formatting helpers
+      function formatTime12h(time24) {
+        if (!time24 || !time24.includes(':')) return time24 || '';
+        const parts = time24.split(':');
+        let h = parseInt(parts[0], 10);
+        const m = parts[1];
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12;
+        if (h === 0) h = 12;
+        return h + ':' + m + ' ' + ampm;
+      }
+
+      function formatDatePretty(iso) {
+        if (!iso) return '';
+        const parts = iso.split('-');
+        if (parts.length !== 3) return iso;
+        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+      }
+
+      function setNowInputs() {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        const hh = String(now.getHours()).padStart(2, '0');
+        const min = String(now.getMinutes()).padStart(2, '0');
+        document.getElementById('dateInput').value = yyyy + '-' + mm + '-' + dd;
+        document.getElementById('timeInput').value = hh + ':' + min;
+        document.getElementById('docDate').value = yyyy + '-' + mm + '-' + dd;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      // Theme
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        document.getElementById('themeIcon').textContent = theme === 'dark' ? '☀️' : '🌙';
+        try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+      }
+
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        const curr = document.documentElement.getAttribute('data-theme') || 'dark';
+        applyTheme(curr === 'dark' ? 'light' : 'dark');
+      });
+
+      // Navigation tabs
+      const navBtns = document.querySelectorAll('.nav-btn');
+      const tabs = {
+        log: document.getElementById('tab-log'),
+        history: document.getElementById('tab-history'),
+        summary: document.getElementById('tab-summary'),
+        doctor: document.getElementById('tab-doctor')
+      };
+
+      navBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          navBtns.forEach(b => b.classList.toggle('active', b === btn));
+          Object.keys(tabs).forEach(k => tabs[k].classList.toggle('hidden', k !== target));
+          if (target === 'history') renderHistory();
+          if (target === 'summary') renderSummary();
+          if (target === 'doctor') renderDoctor();
+        });
+      });
+
+      // Event selector
+      const bottleFields = document.getElementById('bottleFields');
+      const nursingFields = document.getElementById('nursingFields');
+      const amountLabel = document.getElementById('amountLabel');
+      const sideDurationLabel = document.getElementById('sideDurationLabel');
+
+      function updateLogFieldVisibility(eventName) {
+        const isBottle = eventName === 'Formula Bottle' || eventName === 'Pumped Bottle';
+        const isPumping = eventName === 'Pumping';
+        const isNursing = eventName === 'Nursing';
+        bottleFields.classList.toggle('hidden', !(isBottle || isPumping));
+        nursingFields.classList.toggle('hidden', !(isNursing || isPumping));
+        if (isPumping) {
+          amountLabel.textContent = 'Milk Pumped (mL)';
+          sideDurationLabel.textContent = 'Pumping Side & Duration (optional)';
+        } else {
+          amountLabel.textContent = 'Amount (mL)';
+          sideDurationLabel.textContent = 'Nursing Side & Duration';
+        }
+      }
+
+      document.querySelectorAll('#eventGrid .event-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedEvent = btn.getAttribute('data-event');
+          document.querySelectorAll('#eventGrid .event-btn').forEach(b => b.classList.toggle('active', b === btn));
+          updateLogFieldVisibility(selectedEvent);
+        });
+      });
+
+      // mL presets
+      const customMlInput = document.getElementById('customMlInput');
+      document.querySelectorAll('#mlPresets .preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.getAttribute('data-ml');
+          customMlInput.value = val;
+          document.querySelectorAll('#mlPresets .preset-btn').forEach(b => b.classList.toggle('active', b === btn));
+        });
+      });
+      customMlInput.addEventListener('input', () => {
+        const val = customMlInput.value;
+        document.querySelectorAll('#mlPresets .preset-btn').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-ml') === val);
+        });
+      });
+
+      // Nursing / Pumping side selector
+      document.querySelectorAll('#sideRow .chip-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedSide = btn.getAttribute('data-side');
+          document.querySelectorAll('#sideRow .chip-btn').forEach(b => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      // Save entry
+      document.getElementById('saveEntryBtn').addEventListener('click', () => {
+        const date = document.getElementById('dateInput').value;
+        const time = document.getElementById('timeInput').value;
+        const notes = document.getElementById('notesInput').value.trim();
+        if (!date || !time) {
+          showToast('Please pick a date and time');
+          return;
+        }
+        const isBottle = selectedEvent === 'Formula Bottle' || selectedEvent === 'Pumped Bottle';
+        const isPumping = selectedEvent === 'Pumping';
+        const isNursing = selectedEvent === 'Nursing';
+
+        const newEntry = {
+          id: 'log-' + Date.now(),
+          date,
+          time,
+          event: selectedEvent,
+          side: isBottle ? 'Bottle' : ((isNursing || isPumping) ? selectedSide : 'N/A'),
+          duration: (isNursing || isPumping) ? (parseInt(document.getElementById('durationInput').value, 10) || 0) : 0,
+          amount: (isBottle || isPumping) ? (parseInt(customMlInput.value, 10) || 0) : 0,
+          notes
+        };
+
+        entries.push(newEntry);
+        saveLogs();
+        document.getElementById('notesInput').value = '';
+        setNowInputs();
+        updateHeaderCount();
+        renderHistory();
+        renderSummary();
+        showToast('Saved ' + selectedEvent + '!');
+      });
+
+      // History filters & sort
+      document.querySelectorAll('#filterBar .filter-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          activeFilter = chip.getAttribute('data-filter');
+          document.querySelectorAll('#filterBar .filter-chip').forEach(c => c.classList.toggle('active', c === chip));
+          renderHistory();
+        });
+      });
+
+      document.getElementById('sortToggleBtn').addEventListener('click', () => {
+        sortNewestFirst = !sortNewestFirst;
+        document.getElementById('sortToggleBtn').textContent = sortNewestFirst ? '↓ Newest' : '↑ Oldest';
+        renderHistory();
+      });
+
+      // Modals
+      const deleteModal = document.getElementById('deleteModal');
+      const editModal = document.getElementById('editModal');
+      const editEvent = document.getElementById('editEvent');
+      const editBottleGroup = document.getElementById('editBottleGroup');
+      const editNursingGroup = document.getElementById('editNursingGroup');
+
+      function syncEditFieldVisibility() {
+        const val = editEvent.value;
+        const isBottle = val === 'Formula Bottle' || val === 'Pumped Bottle';
+        const isPumping = val === 'Pumping';
+        const isNursing = val === 'Nursing';
+        editBottleGroup.classList.toggle('hidden', !(isBottle || isPumping));
+        editNursingGroup.classList.toggle('hidden', !(isNursing || isPumping));
+      }
+
+      editEvent.addEventListener('change', syncEditFieldVisibility);
+
+      function openEditModal(id) {
+        const item = entries.find(e => e.id === id);
+        if (!item) return;
+        pendingEditId = id;
+        editEvent.value = item.event || 'Formula Bottle';
+        document.getElementById('editAmount').value = item.amount || 0;
+        document.getElementById('editSide').value = (item.side === 'Left' || item.side === 'Right' || item.side === 'Both') ? item.side : 'Both';
+        document.getElementById('editDuration').value = item.duration || 0;
+        document.getElementById('editDate').value = item.date || '';
+        document.getElementById('editTime').value = item.time || '';
+        document.getElementById('editNotes').value = item.notes || '';
+        syncEditFieldVisibility();
+        editModal.classList.add('open');
+      }
+
+      document.getElementById('cancelEditBtn').addEventListener('click', () => {
+        pendingEditId = null;
+        editModal.classList.remove('open');
+      });
+
+      document.getElementById('saveEditBtn').addEventListener('click', () => {
+        if (!pendingEditId) return;
+        const idx = entries.findIndex(e => e.id === pendingEditId);
+        if (idx === -1) return;
+        const ev = editEvent.value;
+        const isBottle = ev === 'Formula Bottle' || ev === 'Pumped Bottle';
+        const isPumping = ev === 'Pumping';
+        const isNursing = ev === 'Nursing';
+        entries[idx] = {
+          ...entries[idx],
+          event: ev,
+          side: isBottle ? 'Bottle' : ((isNursing || isPumping) ? document.getElementById('editSide').value : 'N/A'),
+          amount: (isBottle || isPumping) ? (parseInt(document.getElementById('editAmount').value, 10) || 0) : 0,
+          duration: (isNursing || isPumping) ? (parseInt(document.getElementById('editDuration').value, 10) || 0) : 0,
+          date: document.getElementById('editDate').value || entries[idx].date,
+          time: document.getElementById('editTime').value || entries[idx].time,
+          notes: document.getElementById('editNotes').value.trim()
+        };
+        saveLogs();
+        renderHistory();
+        renderSummary();
+        pendingEditId = null;
+        editModal.classList.remove('open');
+        showToast('Entry updated!');
+      });
+
+      function openDeleteModal(id) {
+        pendingDeleteId = id;
+        deleteModal.classList.add('open');
+      }
+
+      document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
+        pendingDeleteId = null;
+        deleteModal.classList.remove('open');
+      });
+
+      document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+        if (pendingDeleteId) {
+          entries = entries.filter(e => e.id !== pendingDeleteId);
+          saveLogs();
+          updateHeaderCount();
+          renderHistory();
+          renderSummary();
+          showToast('Entry deleted');
+        }
+        pendingDeleteId = null;
+        deleteModal.classList.remove('open');
+      });
+
+      // Close modal on backdrop tap
+      [deleteModal, editModal].forEach(modal => {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) modal.classList.remove('open');
+        });
+      });
+
+      // Doctor notes
+      document.getElementById('saveDocBtn').addEventListener('click', () => {
+        const date = document.getElementById('docDate').value;
+        const weight = document.getElementById('docWeight').value.trim();
+        const length = document.getElementById('docLength').value.trim();
+        const head = document.getElementById('docHead').value.trim();
+        const notes = document.getElementById('docNotes').value.trim();
+        if (!date && !weight && !notes) {
+          showToast('Enter visit date or notes');
+          return;
+        }
+        doctorNotes.unshift({ id: 'doc-' + Date.now(), date, weight, length, head, notes });
+        saveDoctor();
+        document.getElementById('docWeight').value = '';
+        document.getElementById('docLength').value = '';
+        document.getElementById('docHead').value = '';
+        document.getElementById('docNotes').value = '';
+        renderDoctor();
+        showToast('Visit note saved!');
+      });
+
+      // Render helpers
+      function updateHeaderCount() {
+        document.getElementById('entryCountLabel').textContent = entries.length + ' entries saved locally';
+      }
+
+      function getTypeMeta(event) {
+        switch (event) {
+          case 'Formula Bottle': return { cls: 'formula', icon: '🍼' };
+          case 'Pumped Bottle': return { cls: 'pumped', icon: '🥛' };
+          case 'Pumping': return { cls: 'pumping', icon: '🧴' };
+          case 'Nursing': return { cls: 'nursing', icon: '🤱' };
+          case 'Wet Diaper': return { cls: 'wet', icon: '💧' };
+          case 'Poop': return { cls: 'poop', icon: '💩' };
+          default: return { cls: 'sleep', icon: '😴' };
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, s => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[s]));
+      }
+
+      function renderHistory() {
+        const listEl = document.getElementById('historyList');
+        const filtered = entries.filter(e => {
+          if (activeFilter === 'All') return true;
+          if (activeFilter === 'Diapers') return e.event === 'Wet Diaper' || e.event === 'Poop';
+          if (activeFilter === 'Nursing') return e.event === 'Nursing';
+          if (activeFilter === 'Pumping') return e.event === 'Pumping';
+          if (activeFilter === 'Bottles') return e.event === 'Formula Bottle' || e.event === 'Pumped Bottle';
+          if (activeFilter === 'Other') return e.event === 'Sleep/Other';
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          const ka = a.date + ' ' + a.time;
+          const kb = b.date + ' ' + b.time;
+          return sortNewestFirst ? kb.localeCompare(ka) : ka.localeCompare(kb);
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = '<div class="empty-state">No entries match this filter yet.</div>';
+          return;
+        }
+
+        const groups = {};
+        filtered.forEach(e => {
+          if (!groups[e.date]) groups[e.date] = [];
+          groups[e.date].push(e);
+        });
+
+        const sortedDates = Object.keys(groups).sort((a, b) =>
+          sortNewestFirst ? b.localeCompare(a) : a.localeCompare(b)
+        );
+
+        listEl.innerHTML = sortedDates.map(date => {
+          const rows = groups[date].map(e => {
+            const meta = getTypeMeta(e.event);
+            let detail = '';
+            if (e.event === 'Formula Bottle' || e.event === 'Pumped Bottle') {
+              detail = (e.amount || 0) + ' mL • Bottle';
+            } else if (e.event === 'Pumping') {
+              detail = (e.amount || 0) + ' mL pumped' + (e.side && e.side !== 'N/A' ? ' • ' + e.side : '') + (e.duration ? ' • ' + e.duration + ' min' : '');
+            } else if (e.event === 'Nursing') {
+              detail = (e.side || 'Both') + ' • ' + (e.duration || 0) + ' min';
+            } else if (e.event === 'Poop') {
+              detail = 'Dirty diaper';
+            } else if (e.event === 'Wet Diaper') {
+              detail = 'Wet diaper';
+            } else {
+              detail = 'Sleep / Other';
+            }
+
+            const noteHtml = e.notes ? '<div class="entry-note">' + escapeHtml(e.notes) + '</div>' : '';
+
+            return (
+              '<div class="entry-card type-' + meta.cls + '">' +
+                '<div class="entry-main" data-edit-id="' + escapeHtml(e.id) + '" style="cursor:pointer;">' +
+                  '<div class="entry-top">' +
+                    '<span class="badge badge-' + meta.cls + '">' + meta.icon + ' ' + escapeHtml(e.event) + '</span>' +
+                    '<span class="entry-time">' + escapeHtml(formatTime12h(e.time)) + '</span>' +
+                  '</div>' +
+                  '<div class="entry-details">' + escapeHtml(detail) + '</div>' +
+                  noteHtml +
+                '</div>' +
+                '<div class="entry-actions">' +
+                  '<button type="button" class="edit-btn" data-edit-id="' + escapeHtml(e.id) + '" aria-label="Edit entry">✎</button>' +
+                  '<button type="button" class="delete-btn" data-delete-id="' + escapeHtml(e.id) + '" aria-label="Delete entry">✕</button>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+
+          return (
+            '<div class="day-group">' +
+              '<div class="day-header"><span>' + escapeHtml(formatDatePretty(date)) + '</span><span>' + groups[date].length + ' items</span></div>' +
+              rows +
+            '</div>'
+          );
+        }).join('');
+
+        listEl.querySelectorAll('[data-edit-id]').forEach(el => {
+          el.addEventListener('click', () => openEditModal(el.getAttribute('data-edit-id')));
+        });
+
+        listEl.querySelectorAll('.delete-btn').forEach(btn => {
+          btn.addEventListener('click', () => openDeleteModal(btn.getAttribute('data-delete-id')));
+        });
+      }
+
+      function renderSummary() {
+        const container = document.getElementById('summaryList');
+        const byDay = {};
+        entries.forEach(e => {
+          if (!byDay[e.date]) {
+            byDay[e.date] = { wet: 0, poop: 0, nursingCount: 0, nursingMin: 0, formulaMl: 0, pumpedMl: 0, pumpingCount: 0, pumpingMl: 0 };
+          }
+          const d = byDay[e.date];
+          if (e.event === 'Wet Diaper') d.wet++;
+          if (e.event === 'Poop') d.poop++;
+          if (e.event === 'Nursing') { d.nursingCount++; d.nursingMin += Number(e.duration) || 0; }
+          if (e.event === 'Formula Bottle') d.formulaMl += Number(e.amount) || 0;
+          if (e.event === 'Pumped Bottle') d.pumpedMl += Number(e.amount) || 0;
+          if (e.event === 'Pumping') { d.pumpingCount++; d.pumpingMl += Number(e.amount) || 0; }
+        });
+
+        const dates = Object.keys(byDay).sort((a, b) => b.localeCompare(a));
+        if (dates.length === 0) {
+          container.innerHTML = '<div class="empty-state">No data to summarize yet.</div>';
+          return;
+        }
+
+        container.innerHTML = dates.map(date => {
+          const d = byDay[date];
+          const totalBottle = d.formulaMl + d.pumpedMl;
+          const pumpingCard = d.pumpingCount > 0 ? (
+            '<div class="stat-box wide-pumping">' +
+              '<div class="stat-label">Pumped Output (Mom)</div>' +
+              '<div class="stat-value">' + d.pumpingMl + ' mL</div>' +
+              '<div class="stat-sub">' + d.pumpingCount + ' pumping session' + (d.pumpingCount === 1 ? '' : 's') + ' • Not counted in baby intake</div>' +
+            '</div>'
+          ) : '';
+
+          return (
+            '<div class="card">' +
+              '<p class="section-label">' + escapeHtml(formatDatePretty(date)) + '</p>' +
+              '<div class="summary-grid">' +
+                '<div class="stat-box wide">' +
+                  '<div class="stat-label">Total Bottle Intake</div>' +
+                  '<div class="stat-value">' + totalBottle + ' mL</div>' +
+                  '<div class="stat-sub">Formula: ' + d.formulaMl + ' mL • Pumped Milk Drank: ' + d.pumpedMl + ' mL</div>' +
+                '</div>' +
+                pumpingCard +
+                '<div class="stat-box">' +
+                  '<div class="stat-label">Formula</div>' +
+                  '<div class="stat-value">' + d.formulaMl + ' mL</div>' +
+                '</div>' +
+                '<div class="stat-box">' +
+                  '<div class="stat-label">Pumped Bottle</div>' +
+                  '<div class="stat-value">' + d.pumpedMl + ' mL</div>' +
+                '</div>' +
+                '<div class="stat-box">' +
+                  '<div class="stat-label">Nursing</div>' +
+                  '<div class="stat-value">' + d.nursingCount + '</div>' +
+                  '<div class="stat-sub">' + d.nursingMin + ' min total</div>' +
+                '</div>' +
+                '<div class="stat-box">' +
+                  '<div class="stat-label">Diapers</div>' +
+                  '<div class="stat-value">' + (d.wet + d.poop) + '</div>' +
+                  '<div class="stat-sub">Wet: ' + d.wet + ' • Poop: ' + d.poop + '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderDoctor() {
+        const container = document.getElementById('doctorList');
+        if (doctorNotes.length === 0) {
+          container.innerHTML = '<div class="empty-state">No pediatrician visits logged yet. Add your first visit above!</div>';
+          return;
+        }
+        container.innerHTML = doctorNotes.map(v => (
+          '<div class="visit-card">' +
+            '<div class="visit-head">' +
+              '<span class="visit-date">' + escapeHtml(formatDatePretty(v.date)) + '</span>' +
+              '<button type="button" class="delete-btn" data-doc-del="' + escapeHtml(v.id) + '" aria-label="Delete visit">✕</button>' +
+            '</div>' +
+            '<div class="visit-metrics">' +
+              (v.weight ? '<span class="metric-pill">⚖️ ' + escapeHtml(v.weight) + '</span>' : '') +
+              (v.length ? '<span class="metric-pill">📏 ' + escapeHtml(v.length) + '</span>' : '') +
+              (v.head ? '<span class="metric-pill">🧢 ' + escapeHtml(v.head) + '</span>' : '') +
+            '</div>' +
+            (v.notes ? '<div class="entry-note">' + escapeHtml(v.notes) + '</div>' : '') +
+          '</div>'
+        )).join('');
+
+        container.querySelectorAll('[data-doc-del]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-doc-del');
+            doctorNotes = doctorNotes.filter(x => x.id !== id);
+            saveDoctor();
+            renderDoctor();
+            showToast('Visit note removed');
+          });
+        });
+      }
+
+      // Init
+      const savedTheme = (() => { try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; } })();
+      applyTheme(savedTheme || 'dark');
+      entries = loadLogs();
+      doctorNotes = loadDoctor();
+      saveLogs();
+      setNowInputs();
+      updateHeaderCount();
+      renderHistory();
+      renderSummary();
+      renderDoctor();
+
+      // ======================== VOICE-TO-TEXT AUTO-FILL ========================
+      const voiceBtn = document.getElementById('voiceLogBtn');
+      const voiceIcon = document.getElementById('voiceIcon');
+      const voiceBtnText = document.getElementById('voiceBtnText');
+      const voiceStatus = document.getElementById('voiceStatus');
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      let recognition = null;
+      let isListening = false;
+
+      function selectEventUI(eventName) {
+        selectedEvent = eventName;
+        document.querySelectorAll('#eventGrid .event-btn').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-event') === eventName);
+        });
+        updateLogFieldVisibility(eventName);
+      }
+
+      function selectSideUI(sideName) {
+        selectedSide = sideName;
+        document.querySelectorAll('#sideRow .chip-btn').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-side') === sideName);
+        });
+      }
+
+      function parseVoiceTranscript(rawText) {
+        const text = (rawText || '').toLowerCase().trim();
+        if (!text) return;
+
+        // 1. Detect event type
+        if (text.includes('poop') || text.includes('dirty') || text.includes('stool') || text.includes('bm')) {
+          selectEventUI('Poop');
+        } else if (text.includes('wet') || text.includes('pee')) {
+          selectEventUI('Wet Diaper');
+        } else if (text.includes('pumping') || text.includes('stash') || (text.includes('pumped') && !text.includes('bottle') && !text.includes('drank'))) {
+          selectEventUI('Pumping');
+        } else if (text.includes('pumped') || text.includes('breast milk') || text.includes('breastmilk') || text.includes('mom milk')) {
+          selectEventUI('Pumped Bottle');
+        } else if (text.includes('nurse') || text.includes('nursing') || text.includes('breastfeed') || text.includes('breast fed')) {
+          selectEventUI('Nursing');
+        } else if (text.includes('sleep') || text.includes('nap') || text.includes('woke') || text.includes('awake')) {
+          selectEventUI('Sleep/Other');
+        } else if (text.includes('formula') || text.includes('bottle') || text.includes('enfamil') || text.includes('ml')) {
+          selectEventUI('Formula Bottle');
+        }
+
+        // 2. Detect nursing / pumping side
+        if (text.includes('both')) {
+          selectSideUI('Both');
+        } else if (text.includes('left')) {
+          selectSideUI('Left');
+        } else if (text.includes('right')) {
+          selectSideUI('Right');
+        }
+
+        // 3. Detect numbers (mL for bottles/pumping, min for nursing)
+        const numMatch = text.match(/(\d+)\s*(ml|milliliters|m\s*l|min|mins|minutes)?/);
+        if (numMatch) {
+          const val = parseInt(numMatch[1], 10);
+          if (selectedEvent === 'Nursing') {
+            document.getElementById('durationInput').value = val;
+          } else if (selectedEvent === 'Formula Bottle' || selectedEvent === 'Pumped Bottle' || selectedEvent === 'Pumping') {
+            customMlInput.value = val;
+            document.querySelectorAll('#mlPresets .preset-btn').forEach(b => {
+              b.classList.toggle('active', parseInt(b.getAttribute('data-ml'), 10) === val);
+            });
+          }
+        }
+
+        // 4. Put original transcript in notes for quick review/context
+        document.getElementById('notesInput').value = rawText;
+        voiceStatus.textContent = 'Heard: "' + rawText + '" — review & tap Save Entry';
+        showToast('Auto-filled from voice!');
+      }
+
+      function stopListeningUI() {
+        isListening = false;
+        voiceBtn.classList.remove('listening');
+        voiceIcon.textContent = '🎙️';
+        voiceBtnText.textContent = 'Tap & Speak to Auto-Fill';
+      }
+
+      if (voiceBtn) {
+        voiceBtn.addEventListener('click', () => {
+          if (!SpeechRecognition) {
+            voiceStatus.textContent = 'Voice input not supported in this preview — open in Safari/Chrome or use keyboard mic in Notes.';
+            showToast('Use Safari/Chrome for mic');
+            return;
+          }
+
+          if (isListening && recognition) {
+            recognition.stop();
+            stopListeningUI();
+            return;
+          }
+
+          try {
+            recognition = new SpeechRecognition();
+            recognition.lang = 'en-US';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            recognition.onstart = () => {
+              isListening = true;
+              voiceBtn.classList.add('listening');
+              voiceIcon.textContent = '⏹️';
+              voiceBtnText.textContent = 'Listening... Tap to Stop';
+              voiceStatus.textContent = 'Speak now: e.g. "pumped 45 mL"';
+            };
+
+            recognition.onresult = (event) => {
+              const transcript = event.results[0][0].transcript;
+              parseVoiceTranscript(transcript);
+            };
+
+            recognition.onerror = (event) => {
+              voiceStatus.textContent = 'Mic error (' + event.error + '). Check microphone permission.';
+              stopListeningUI();
+            };
+
+            recognition.onend = () => {
+              stopListeningUI();
+            };
+
+            recognition.start();
+          } catch (e) {
+            voiceStatus.textContent = 'Could not start microphone.';
+            stopListeningUI();
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
