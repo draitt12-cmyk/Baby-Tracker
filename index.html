@@ -962,7 +962,7 @@
           <span id="voiceIcon">🎙️</span>
           <span id="voiceBtnText">Tap &amp; Speak to Auto-Fill</span>
         </button>
-        <div id="voiceStatus" class="voice-status">e.g. &ldquo;2 oz formula&rdquo;, &ldquo;60 mL pumped&rdquo;, &ldquo;nursed left 15 min&rdquo;</div>
+        <div id="voiceStatus" class="voice-status">e.g. &ldquo;2 oz formula&rdquo;, &ldquo;60 mL pumped&rdquo;, or dictate in Notes below</div>
       </div>
 
       <div class="card">
@@ -1062,8 +1062,8 @@
           </div>
         </div>
         <div class="field-group">
-          <label class="field-label" for="notesInput">Notes (optional)</label>
-          <input id="notesInput" type="text" class="input" placeholder="Hiccups, spit-up, fridge/freezer stash..." />
+          <label class="field-label" for="notesInput">Notes / Dictate to Auto-Fill</label>
+          <input id="notesInput" type="text" class="input" placeholder="Tap keyboard mic: &ldquo;2 oz formula&rdquo;, &ldquo;60 ml pumped&rdquo;..." />
         </div>
       </div>
 
@@ -2012,8 +2012,8 @@
 
         // 4. Put original transcript in notes for quick review/context
         document.getElementById('notesInput').value = rawText;
-        voiceStatus.textContent = 'Heard: "' + rawText + '" — review & tap Save Entry';
-        showToast('Auto-filled from voice!');
+        voiceStatus.textContent = 'Auto-filled from: "' + rawText + '" — review & tap Save Entry';
+        showToast('Auto-filled!');
       }
 
       function stopListeningUI() {
@@ -2026,8 +2026,8 @@
       if (voiceBtn) {
         voiceBtn.addEventListener('click', () => {
           if (!SpeechRecognition) {
-            voiceStatus.textContent = 'Voice input not supported in this preview — open in Safari/Chrome or use keyboard mic in Notes.';
-            showToast('Use Safari/Chrome for mic');
+            voiceStatus.textContent = 'Voice input not supported in this browser — tap Notes and use your iPhone keyboard mic.';
+            showToast('Use keyboard mic in Notes');
             return;
           }
 
@@ -2057,7 +2057,14 @@
             };
 
             recognition.onerror = (event) => {
-              voiceStatus.textContent = 'Mic error (' + event.error + '). Check microphone permission.';
+              if (event.error === 'aborted' || event.error === 'no-speech') {
+                voiceStatus.textContent = event.error === 'no-speech'
+                  ? 'No speech heard — try again or use the keyboard mic in Notes.'
+                  : 'Stopped listening. Tip: tap Notes and use your iPhone keyboard mic for instant dictation.';
+                stopListeningUI();
+                return;
+              }
+              voiceStatus.textContent = 'Mic error (' + event.error + '). Check Safari mic permission.';
               stopListeningUI();
             };
 
@@ -2067,9 +2074,18 @@
 
             recognition.start();
           } catch (e) {
-            voiceStatus.textContent = 'Could not start microphone.';
+            voiceStatus.textContent = 'Could not start microphone. Use the keyboard mic in Notes instead.';
             stopListeningUI();
           }
+        });
+      }
+
+      // Auto-fill when dictating directly into the Notes field with the iPhone keyboard mic
+      const notesInputEl = document.getElementById('notesInput');
+      if (notesInputEl) {
+        notesInputEl.addEventListener('change', () => {
+          const val = notesInputEl.value.trim();
+          if (val) parseVoiceTranscript(val);
         });
       }
     })();
