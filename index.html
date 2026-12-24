@@ -9,6 +9,11 @@
   <link rel="apple-touch-icon" href="35F52B62-0739-47CD-BA93-5787E8901821.jpeg" />
   <meta name="theme-color" content="#0f172a" />
   <title>Oz & Ends</title>
+
+  <!-- Firebase Compat SDKs (no build step required) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
   <style>
     /* ======================== DESIGN TOKENS ======================== */
     :root {
@@ -188,6 +193,14 @@
       border-radius: 50%;
       background: #22c55e;
       display: inline-block;
+    }
+
+    .status-dot.syncing {
+      background: #f59e0b;
+    }
+
+    .status-dot.offline {
+      background: #ef4444;
     }
 
     /* Live 2-Hour Pump Countdown Bar */
@@ -1020,8 +1033,8 @@
         </button>
       </div>
       <div class="header-status-bar">
-        <span class="status-dot"></span>
-        <span id="entryCountLabel">31 entries saved locally</span>
+        <span id="syncDot" class="status-dot syncing"></span>
+        <span id="entryCountLabel">Connecting to cloud...</span>
       </div>
       <div id="pumpTimerBar" class="pump-timer-bar">
         <div class="pump-timer-text">
@@ -1170,12 +1183,14 @@
     <!-- ==================== TAB 3: SUMMARY ==================== -->
     <section id="tab-summary" class="hidden">
       <div class="card">
-        <p class="section-label">Export / Share for Appointments</p>
+        <p class="section-label">Export / Share &amp; Cloud Backup</p>
         <div class="export-grid">
           <button id="exportCsvBtn" type="button" class="export-btn">📊 Download CSV</button>
           <button id="exportReportBtn" type="button" class="export-btn">🩺 Doctor Report (.txt)</button>
-          <button id="copyReportBtn" type="button" class="export-btn span-2">📋 Copy Summary to Clipboard</button>
+          <button id="copyReportBtn" type="button" class="export-btn">📋 Copy Summary</button>
+          <button id="backupNowBtn" type="button" class="export-btn">☁️ Backup Now</button>
         </div>
+        <div id="lastBackupLabel" class="voice-status" style="margin-top:8px;">Auto-backups run twice daily (AM &amp; PM) in Firestore.</div>
       </div>
       <div id="summaryList"></div>
     </section>
@@ -1242,7 +1257,7 @@
     <div class="modal-box">
       <div class="modal-emoji">🗑️</div>
       <h3 id="deleteModalTitle" class="modal-title">Delete this entry?</h3>
-      <p class="modal-desc">This will remove the entry from your local tracker.</p>
+      <p class="modal-desc">This will remove the entry from both phones and the cloud database.</p>
       <div class="modal-actions">
         <button id="cancelDeleteBtn" type="button" class="btn-secondary">Cancel</button>
         <button id="confirmDeleteBtn" type="button" class="btn-danger">Delete</button>
@@ -1315,25 +1330,41 @@
     (function () {
       'use strict';
 
+      // ======================== FIREBASE CONFIG ========================
+      const firebaseConfig = {
+        apiKey: "AIzaSyB73rsIzj-guCCNMxtmzZ0eyhCUAe4OdFs",
+        authDomain: "oz-and-ends.firebaseapp.com",
+        projectId: "oz-and-ends",
+        storageBucket: "oz-and-ends.firebasestorage.app",
+        messagingSenderId: "250627260339",
+        appId: "1:250627260339:web:0726e68f18e923a29695c6",
+        measurementId: "G-MX5W42NSB9"
+      };
+
+      let db = null;
+      let cloudConnected = false;
+
+      try {
+        if (typeof firebase !== 'undefined') {
+          firebase.initializeApp(firebaseConfig);
+          db = firebase.firestore();
+          db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+        }
+      } catch (e) {
+        console.warn('Firebase init error:', e);
+      }
+
       const STORAGE_KEY = 'newborn_tracker_logs_v2';
       const DOCTOR_KEY = 'newborn_tracker_doctor_v1';
       const THEME_KEY = 'newborn_tracker_theme_v1';
       const UNIT_KEY = 'newborn_tracker_unit_v1';
+      const BACKUP_KEY = 'newborn_tracker_last_backup_slot_v1';
       const ML_PER_OZ = 29.5735;
       const PUMP_INTERVAL_MS = 2 * 60 * 60 * 1000; // 2 hours
 
-      function mlToOz(ml) {
-        return (Number(ml) || 0) / ML_PER_OZ;
-      }
-
-      function ozToMl(oz) {
-        return Math.round((Number(oz) || 0) * ML_PER_OZ);
-      }
-
-      function formatOz(ml) {
-        return mlToOz(ml).toFixed(1) + ' oz';
-      }
-
+      function mlToOz(ml) { return (Number(ml) || 0) / ML_PER_OZ; }
+      function ozToMl(oz) { return Math.round((Number(oz) || 0) * ML_PER_OZ); }
+      function formatOz(ml) { return mlToOz(ml).toFixed(1) + ' oz'; }
       function formatMlAndOz(ml) {
         const val = Math.round(Number(ml) || 0);
         return val + ' mL (' + formatOz(val) + ')';
@@ -1385,8 +1416,8 @@
       let pendingDeleteId = null;
       let pendingEditId = null;
 
-      // Safe localStorage helpers
-      function loadLogs() {
+      // Local cache helpers
+      function loadLogsLocal() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
@@ -1397,13 +1428,11 @@
         return SEED_ENTRIES.map((item, i) => ({ id: 'seed-' + (i + 1), ...item }));
       }
 
-      function saveLogs() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-        } catch (e) {}
+      function saveLogsLocal() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); } catch (e) {}
       }
 
-      function loadDoctor() {
+      function loadDoctorLocal() {
         try {
           const raw = localStorage.getItem(DOCTOR_KEY);
           if (raw) {
@@ -1414,10 +1443,134 @@
         return [];
       }
 
-      function saveDoctor() {
+      function saveDoctorLocal() {
+        try { localStorage.setItem(DOCTOR_KEY, JSON.stringify(doctorNotes)); } catch (e) {}
+      }
+
+      // Sync status indicator
+      function setSyncStatus(state, text) {
+        const dot = document.getElementById('syncDot');
+        const label = document.getElementById('entryCountLabel');
+        dot.classList.remove('syncing', 'offline');
+        if (state === 'syncing') dot.classList.add('syncing');
+        if (state === 'offline') dot.classList.add('offline');
+        label.textContent = text;
+      }
+
+      function updateHeaderCount() {
+        if (cloudConnected) {
+          setSyncStatus('live', entries.length + ' entries synced live');
+        } else {
+          setSyncStatus('offline', entries.length + ' entries (offline cache)');
+        }
+      }
+
+      // ======================== CLOUD SNAPSHOT BACKUPS ========================
+      function getBackupSlotId() {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        const slot = now.getHours() < 12 ? 'AM' : 'PM';
+        return yyyy + '-' + mm + '-' + dd + '_' + slot;
+      }
+
+      async function saveCloudBackup(isManual) {
+        if (!db || entries.length === 0) {
+          if (isManual) showToast('Cloud not connected yet');
+          return;
+        }
+        const slotId = isManual ? ('manual_' + Date.now()) : getBackupSlotId();
         try {
-          localStorage.setItem(DOCTOR_KEY, JSON.stringify(doctorNotes));
-        } catch (e) {}
+          await db.collection('backups').doc(slotId).set({
+            createdAt: new Date().toISOString(),
+            entryCount: entries.length,
+            doctorCount: doctorNotes.length,
+            entries: entries,
+            doctorNotes: doctorNotes
+          });
+          if (!isManual) {
+            try { localStorage.setItem(BACKUP_KEY, slotId); } catch (e) {}
+          }
+          const lbl = document.getElementById('lastBackupLabel');
+          if (lbl) lbl.textContent = 'Last cloud backup: ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' (' + entries.length + ' entries)';
+          if (isManual) showToast('Cloud backup saved!');
+        } catch (e) {
+          console.warn('Backup failed:', e);
+          if (isManual) showToast('Backup failed — check connection');
+        }
+      }
+
+      function maybeRunAutoBackup() {
+        const slotId = getBackupSlotId();
+        let lastSlot = null;
+        try { lastSlot = localStorage.getItem(BACKUP_KEY); } catch (e) {}
+        if (lastSlot !== slotId && cloudConnected && entries.length > 0) {
+          saveCloudBackup(false);
+        }
+      }
+
+      document.getElementById('backupNowBtn').addEventListener('click', () => {
+        saveCloudBackup(true);
+      });
+
+      // ======================== FIRESTORE LIVE SYNC ========================
+      async function seedCloudIfEmpty() {
+        if (!db) return;
+        const snap = await db.collection('entries').limit(1).get();
+        if (snap.empty) {
+          const batch = db.batch();
+          const initial = SEED_ENTRIES.map((item, i) => ({ id: 'seed-' + (i + 1), ...item }));
+          initial.forEach(item => {
+            const ref = db.collection('entries').doc(item.id);
+            batch.set(ref, item);
+          });
+          await batch.commit();
+        }
+      }
+
+      function startCloudListeners() {
+        if (!db) {
+          setSyncStatus('offline', entries.length + ' entries (offline cache)');
+          return;
+        }
+
+        seedCloudIfEmpty().catch(() => {});
+
+        db.collection('entries').onSnapshot(snapshot => {
+          const cloudItems = [];
+          snapshot.forEach(doc => {
+            const data = doc.data();
+            cloudItems.push({ id: doc.id, ...data });
+          });
+          if (cloudItems.length > 0 || !snapshot.metadata.fromCache) {
+            entries = cloudItems;
+            saveLogsLocal();
+          }
+          cloudConnected = !snapshot.metadata.fromCache;
+          updateHeaderCount();
+          updatePumpTimer();
+          renderHistory();
+          renderSummary();
+          maybeRunAutoBackup();
+        }, err => {
+          console.warn('Firestore entries error:', err);
+          cloudConnected = false;
+          updateHeaderCount();
+        });
+
+        db.collection('doctorNotes').onSnapshot(snapshot => {
+          const docs = [];
+          snapshot.forEach(doc => {
+            docs.push({ id: doc.id, ...doc.data() });
+          });
+          docs.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+          doctorNotes = docs;
+          saveDoctorLocal();
+          renderDoctor();
+        }, err => {
+          console.warn('Firestore doctorNotes error:', err);
+        });
       }
 
       // Formatting helpers
@@ -1717,11 +1870,7 @@
       function setUnit(unit, convertValue) {
         if (convertValue && unit !== currentUnit) {
           const raw = parseFloat(customMlInput.value) || 0;
-          if (unit === 'oz') {
-            customMlInput.value = Number(mlToOz(raw).toFixed(1));
-          } else {
-            customMlInput.value = ozToMl(raw);
-          }
+          customMlInput.value = unit === 'oz' ? Number(mlToOz(raw).toFixed(1)) : ozToMl(raw);
         }
         currentUnit = unit;
         try { localStorage.setItem(UNIT_KEY, unit); } catch (e) {}
@@ -1749,9 +1898,7 @@
       }
 
       document.querySelectorAll('.unit-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          setUnit(btn.getAttribute('data-unit'), true);
-        });
+        btn.addEventListener('click', () => setUnit(btn.getAttribute('data-unit'), true));
       });
 
       function updateLogFieldVisibility(eventName) {
@@ -1800,7 +1947,7 @@
         });
       });
 
-      // Save entry
+      // Save entry (syncs to Firestore + local cache)
       document.getElementById('saveEntryBtn').addEventListener('click', () => {
         const date = document.getElementById('dateInput').value;
         const time = document.getElementById('timeInput').value;
@@ -1816,8 +1963,9 @@
         const rawAmount = parseFloat(customMlInput.value) || 0;
         const amountMl = currentUnit === 'oz' ? ozToMl(rawAmount) : Math.round(rawAmount);
 
+        const id = 'log-' + Date.now();
         const newEntry = {
-          id: 'log-' + Date.now(),
+          id,
           date,
           time,
           event: selectedEvent,
@@ -1828,7 +1976,11 @@
         };
 
         entries.push(newEntry);
-        saveLogs();
+        saveLogsLocal();
+        if (db) {
+          db.collection('entries').doc(id).set(newEntry).catch(e => console.warn('Cloud save error:', e));
+        }
+
         document.getElementById('notesInput').value = '';
         setNowInputs();
         updateHeaderCount();
@@ -1913,7 +2065,7 @@
         const isBottle = ev === 'Formula Bottle' || ev === 'Pumped Bottle';
         const isPumping = ev === 'Pumping';
         const isNursing = ev === 'Nursing';
-        entries[idx] = {
+        const updated = {
           ...entries[idx],
           event: ev,
           side: isBottle ? 'Bottle' : ((isNursing || isPumping) ? document.getElementById('editSide').value : 'N/A'),
@@ -1923,7 +2075,11 @@
           time: document.getElementById('editTime').value || entries[idx].time,
           notes: document.getElementById('editNotes').value.trim()
         };
-        saveLogs();
+        entries[idx] = updated;
+        saveLogsLocal();
+        if (db) {
+          db.collection('entries').doc(updated.id).set(updated).catch(e => console.warn('Cloud update error:', e));
+        }
         updatePumpTimer();
         renderHistory();
         renderSummary();
@@ -1944,8 +2100,12 @@
 
       document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
         if (pendingDeleteId) {
-          entries = entries.filter(e => e.id !== pendingDeleteId);
-          saveLogs();
+          const idToDel = pendingDeleteId;
+          entries = entries.filter(e => e.id !== idToDel);
+          saveLogsLocal();
+          if (db) {
+            db.collection('entries').doc(idToDel).delete().catch(e => console.warn('Cloud delete error:', e));
+          }
           updateHeaderCount();
           updatePumpTimer();
           renderHistory();
@@ -1962,7 +2122,7 @@
         });
       });
 
-      // Doctor notes
+      // Doctor notes (synced to Firestore)
       document.getElementById('saveDocBtn').addEventListener('click', () => {
         const date = document.getElementById('docDate').value;
         const weight = document.getElementById('docWeight').value.trim();
@@ -1973,8 +2133,13 @@
           showToast('Enter visit date or notes');
           return;
         }
-        doctorNotes.unshift({ id: 'doc-' + Date.now(), date, weight, length, head, notes });
-        saveDoctor();
+        const id = 'doc-' + Date.now();
+        const newDoc = { id, date, weight, length, head, notes };
+        doctorNotes.unshift(newDoc);
+        saveDoctorLocal();
+        if (db) {
+          db.collection('doctorNotes').doc(id).set(newDoc).catch(e => console.warn('Cloud doc save error:', e));
+        }
         document.getElementById('docWeight').value = '';
         document.getElementById('docLength').value = '';
         document.getElementById('docHead').value = '';
@@ -1984,10 +2149,6 @@
       });
 
       // Render helpers
-      function updateHeaderCount() {
-        document.getElementById('entryCountLabel').textContent = entries.length + ' entries saved locally';
-      }
-
       function getTypeMeta(event) {
         switch (event) {
           case 'Formula Bottle': return { cls: 'formula', icon: '🍼' };
@@ -2190,7 +2351,10 @@
           btn.addEventListener('click', () => {
             const id = btn.getAttribute('data-doc-del');
             doctorNotes = doctorNotes.filter(x => x.id !== id);
-            saveDoctor();
+            saveDoctorLocal();
+            if (db) {
+              db.collection('doctorNotes').doc(id).delete().catch(e => console.warn('Cloud doc delete error:', e));
+            }
             renderDoctor();
             showToast('Visit note removed');
           });
@@ -2209,16 +2373,16 @@
       } else {
         updateConversionHint();
       }
-      entries = loadLogs();
-      doctorNotes = loadDoctor();
-      saveLogs();
+
+      entries = loadLogsLocal();
+      doctorNotes = loadDoctorLocal();
       setNowInputs();
-      updateHeaderCount();
       updatePumpTimer();
       setInterval(updatePumpTimer, 30000);
       renderHistory();
       renderSummary();
       renderDoctor();
+      startCloudListeners();
 
       // ======================== VOICE-TO-TEXT AUTO-FILL ========================
       const voiceBtn = document.getElementById('voiceLogBtn');
@@ -2265,13 +2429,9 @@
           selectEventUI('Formula Bottle');
         }
 
-        if (text.includes('both')) {
-          selectSideUI('Both');
-        } else if (text.includes('left')) {
-          selectSideUI('Left');
-        } else if (text.includes('right')) {
-          selectSideUI('Right');
-        }
+        if (text.includes('both')) selectSideUI('Both');
+        else if (text.includes('left')) selectSideUI('Left');
+        else if (text.includes('right')) selectSideUI('Right');
 
         const numMatch = text.match(/(\d+(?:\.\d+)?)\s*(ounces?|oz|ml|milliliters|m\s*l|min|mins|minutes)?/);
         if (numMatch) {
@@ -2313,19 +2473,16 @@
             showToast('Use keyboard mic in Notes');
             return;
           }
-
           if (isListening && recognition) {
             recognition.stop();
             stopListeningUI();
             return;
           }
-
           try {
             recognition = new SpeechRecognition();
             recognition.lang = 'en-US';
             recognition.interimResults = false;
             recognition.maxAlternatives = 1;
-
             recognition.onstart = () => {
               isListening = true;
               voiceBtn.classList.add('listening');
@@ -2333,12 +2490,7 @@
               voiceBtnText.textContent = 'Listening... Tap to Stop';
               voiceStatus.textContent = 'Speak now: e.g. "2 oz formula"';
             };
-
-            recognition.onresult = (event) => {
-              const transcript = event.results[0][0].transcript;
-              parseVoiceTranscript(transcript);
-            };
-
+            recognition.onresult = (event) => parseVoiceTranscript(event.results[0][0].transcript);
             recognition.onerror = (event) => {
               if (event.error === 'aborted' || event.error === 'no-speech') {
                 voiceStatus.textContent = event.error === 'no-speech'
@@ -2350,11 +2502,7 @@
               voiceStatus.textContent = 'Mic error (' + event.error + '). Check Safari mic permission.';
               stopListeningUI();
             };
-
-            recognition.onend = () => {
-              stopListeningUI();
-            };
-
+            recognition.onend = () => stopListeningUI();
             recognition.start();
           } catch (e) {
             voiceStatus.textContent = 'Could not start microphone. Use the keyboard mic in Notes instead.';
