@@ -191,21 +191,6 @@
       flex-shrink: 0;
     }
 
-    .pill-btn {
-      padding: 8px 12px;
-      border-radius: 12px;
-      background: var(--accent-soft);
-      color: var(--accent-text);
-      font-size: 12px;
-      font-weight: 700;
-      border: 1px solid transparent;
-      transition: transform 0.1s ease, background 0.15s ease;
-    }
-
-    .pill-btn:active {
-      transform: scale(0.95);
-    }
-
     .icon-btn {
       width: 38px;
       height: 38px;
@@ -230,6 +215,15 @@
       padding: 14px;
     }
 
+    .app-banner {
+      width: 100%;
+      border-radius: 16px;
+      margin-bottom: 14px;
+      display: block;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -246,6 +240,48 @@
       letter-spacing: 0.06em;
       color: var(--text-muted);
       margin: 0 0 10px;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .label-row .section-label {
+      margin: 0;
+    }
+
+    .unit-toggle {
+      display: inline-flex;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .unit-btn {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-muted);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .unit-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .conversion-hint {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-text);
+      margin-top: 6px;
     }
 
     /* ======================== QUICK LOG TAB ======================== */
@@ -418,13 +454,6 @@
     }
 
     /* Voice Log Bar */
-    .voice-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
     .voice-btn {
       display: inline-flex;
       align-items: center;
@@ -695,7 +724,7 @@
     }
 
     .stat-value {
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 800;
       margin-top: 2px;
       color: var(--text);
@@ -709,10 +738,27 @@
       color: var(--pumping);
     }
 
+    .stat-oz {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .stat-box.wide .stat-oz {
+      color: var(--accent-text);
+      opacity: 0.9;
+    }
+
+    .stat-box.wide-pumping .stat-oz {
+      color: var(--pumping);
+      opacity: 0.9;
+    }
+
     .stat-sub {
       font-size: 11px;
       color: var(--text-muted);
-      margin-top: 2px;
+      margin-top: 3px;
     }
 
     /* ======================== DOCTOR TAB ======================== */
@@ -942,12 +988,14 @@
 
     <!-- ==================== TAB 1: QUICK LOG ==================== -->
     <section id="tab-log">
+      <img src="banner.png" alt="Oz & Ends" class="app-banner" />
+
       <div class="card" style="padding: 12px 14px;">
         <button id="voiceLogBtn" type="button" class="voice-btn">
           <span id="voiceIcon">🎙️</span>
           <span id="voiceBtnText">Tap &amp; Speak to Auto-Fill</span>
         </button>
-        <div id="voiceStatus" class="voice-status">e.g. &ldquo;35 mL formula&rdquo;, &ldquo;pumped 45 mL&rdquo;, &ldquo;nursed left 15 min&rdquo;</div>
+        <div id="voiceStatus" class="voice-status">e.g. &ldquo;2 oz formula&rdquo;, &ldquo;60 mL pumped&rdquo;, &ldquo;nursed left 15 min&rdquo;</div>
       </div>
 
       <div class="card">
@@ -955,11 +1003,11 @@
         <div class="event-grid" id="eventGrid">
           <button type="button" class="event-btn active" data-event="Formula Bottle">
             <span class="event-emoji">🍼</span>
-            <span>Formula Bottle<span class="meta">Enfamil RTU (mL)</span></span>
+            <span>Formula Bottle<span class="meta">Enfamil (mL / oz)</span></span>
           </button>
           <button type="button" class="event-btn" data-event="Pumped Bottle">
             <span class="event-emoji">🥛</span>
-            <span>Pumped Bottle<span class="meta">Baby drank (mL)</span></span>
+            <span>Pumped Bottle<span class="meta">Baby drank (mL / oz)</span></span>
           </button>
           <button type="button" class="event-btn" data-event="Nursing">
             <span class="event-emoji">🤱</span>
@@ -979,14 +1027,20 @@
           </button>
           <button type="button" class="event-btn span-2" data-event="Pumping">
             <span class="event-emoji">🧴</span>
-            <span>Pumping (Output / Stash)<span class="meta">Milk pumped by mom (mL) — separate from baby intake</span></span>
+            <span>Pumping (Output / Stash)<span class="meta">Milk pumped by mom (mL / oz) — separate from baby intake</span></span>
           </button>
         </div>
       </div>
 
       <!-- Bottle / Pumping Amount Card -->
       <div class="card" id="bottleFields">
-        <p class="section-label" id="amountLabel">Amount (mL)</p>
+        <div class="label-row">
+          <p class="section-label" id="amountLabel">Amount (mL)</p>
+          <div class="unit-toggle" role="group" aria-label="Unit">
+            <button type="button" class="unit-btn active" data-unit="ml">mL</button>
+            <button type="button" class="unit-btn" data-unit="oz">oz</button>
+          </div>
+        </div>
         <div class="preset-grid" id="mlPresets">
           <button type="button" class="preset-btn" data-ml="10">10</button>
           <button type="button" class="preset-btn" data-ml="15">15</button>
@@ -999,8 +1053,21 @@
           <button type="button" class="preset-btn" data-ml="50">50</button>
           <button type="button" class="preset-btn" data-ml="60">60</button>
         </div>
-        <label class="field-label" for="customMlInput">Custom mL</label>
-        <input id="customMlInput" type="number" inputmode="numeric" min="0" max="300" value="30" class="input" placeholder="e.g. 25" />
+        <div class="preset-grid hidden" id="ozPresets">
+          <button type="button" class="preset-btn" data-oz="0.5">0.5</button>
+          <button type="button" class="preset-btn active" data-oz="1">1</button>
+          <button type="button" class="preset-btn" data-oz="1.5">1.5</button>
+          <button type="button" class="preset-btn" data-oz="2">2</button>
+          <button type="button" class="preset-btn" data-oz="2.5">2.5</button>
+          <button type="button" class="preset-btn" data-oz="3">3</button>
+          <button type="button" class="preset-btn" data-oz="3.5">3.5</button>
+          <button type="button" class="preset-btn" data-oz="4">4</button>
+          <button type="button" class="preset-btn" data-oz="5">5</button>
+          <button type="button" class="preset-btn" data-oz="6">6</button>
+        </div>
+        <label class="field-label" id="customAmountLabel" for="customMlInput">Custom mL</label>
+        <input id="customMlInput" type="number" inputmode="decimal" step="any" min="0" max="300" value="30" class="input" placeholder="e.g. 60" />
+        <div id="conversionHint" class="conversion-hint">30 mL ≈ 1.0 oz</div>
       </div>
 
       <!-- Nursing / Pumping Side & Duration Card -->
@@ -1145,7 +1212,8 @@
       </div>
       <div class="field-group" id="editBottleGroup">
         <label class="field-label" for="editAmount">Amount (mL)</label>
-        <input id="editAmount" type="number" inputmode="numeric" min="0" max="300" class="input" />
+        <input id="editAmount" type="number" inputmode="numeric" min="0" max="500" class="input" />
+        <div id="editOzHint" class="conversion-hint">0 mL ≈ 0.0 oz</div>
       </div>
       <div id="editNursingGroup" class="hidden">
         <div class="field-row">
@@ -1194,6 +1262,25 @@
       const STORAGE_KEY = 'newborn_tracker_logs_v2';
       const DOCTOR_KEY = 'newborn_tracker_doctor_v1';
       const THEME_KEY = 'newborn_tracker_theme_v1';
+      const UNIT_KEY = 'newborn_tracker_unit_v1';
+      const ML_PER_OZ = 29.5735;
+
+      function mlToOz(ml) {
+        return (Number(ml) || 0) / ML_PER_OZ;
+      }
+
+      function ozToMl(oz) {
+        return Math.round((Number(oz) || 0) * ML_PER_OZ);
+      }
+
+      function formatOz(ml) {
+        return mlToOz(ml).toFixed(1) + ' oz';
+      }
+
+      function formatMlAndOz(ml) {
+        const val = Math.round(Number(ml) || 0);
+        return val + ' mL (' + formatOz(val) + ')';
+      }
 
       // Exact 31 historical entries from Google Sheet (Dec 19–21, 2026)
       const SEED_ENTRIES = [
@@ -1235,6 +1322,7 @@
       let doctorNotes = [];
       let selectedEvent = 'Formula Bottle';
       let selectedSide = 'Both';
+      let currentUnit = 'ml';
       let activeFilter = 'All';
       let sortNewestFirst = true;
       let pendingDeleteId = null;
@@ -1353,6 +1441,69 @@
       const nursingFields = document.getElementById('nursingFields');
       const amountLabel = document.getElementById('amountLabel');
       const sideDurationLabel = document.getElementById('sideDurationLabel');
+      const mlPresets = document.getElementById('mlPresets');
+      const ozPresets = document.getElementById('ozPresets');
+      const customAmountLabel = document.getElementById('customAmountLabel');
+      const customMlInput = document.getElementById('customMlInput');
+      const conversionHint = document.getElementById('conversionHint');
+
+      function updateAmountLabels() {
+        const isPumping = selectedEvent === 'Pumping';
+        const unitLabel = currentUnit === 'oz' ? 'oz' : 'mL';
+        amountLabel.textContent = (isPumping ? 'Milk Pumped' : 'Amount') + ' (' + unitLabel + ')';
+        customAmountLabel.textContent = 'Custom ' + unitLabel;
+      }
+
+      function updateConversionHint() {
+        const raw = parseFloat(customMlInput.value) || 0;
+        if (currentUnit === 'oz') {
+          const ml = ozToMl(raw);
+          conversionHint.textContent = raw + ' oz ≈ ' + ml + ' mL';
+        } else {
+          const oz = mlToOz(raw).toFixed(1);
+          conversionHint.textContent = Math.round(raw) + ' mL ≈ ' + oz + ' oz';
+        }
+      }
+
+      function setUnit(unit, convertValue) {
+        if (convertValue && unit !== currentUnit) {
+          const raw = parseFloat(customMlInput.value) || 0;
+          if (unit === 'oz') {
+            customMlInput.value = Number(mlToOz(raw).toFixed(1));
+          } else {
+            customMlInput.value = ozToMl(raw);
+          }
+        }
+        currentUnit = unit;
+        try { localStorage.setItem(UNIT_KEY, unit); } catch (e) {}
+
+        document.querySelectorAll('.unit-btn').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-unit') === unit);
+        });
+        mlPresets.classList.toggle('hidden', unit !== 'ml');
+        ozPresets.classList.toggle('hidden', unit !== 'oz');
+        customMlInput.placeholder = unit === 'oz' ? 'e.g. 2.5' : 'e.g. 60';
+        customMlInput.max = unit === 'oz' ? '20' : '500';
+        syncPresetHighlight();
+        updateAmountLabels();
+        updateConversionHint();
+      }
+
+      function syncPresetHighlight() {
+        const val = parseFloat(customMlInput.value);
+        document.querySelectorAll('#mlPresets .preset-btn').forEach(b => {
+          b.classList.toggle('active', currentUnit === 'ml' && parseFloat(b.getAttribute('data-ml')) === val);
+        });
+        document.querySelectorAll('#ozPresets .preset-btn').forEach(b => {
+          b.classList.toggle('active', currentUnit === 'oz' && parseFloat(b.getAttribute('data-oz')) === val);
+        });
+      }
+
+      document.querySelectorAll('.unit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setUnit(btn.getAttribute('data-unit'), true);
+        });
+      });
 
       function updateLogFieldVisibility(eventName) {
         const isBottle = eventName === 'Formula Bottle' || eventName === 'Pumped Bottle';
@@ -1360,13 +1511,8 @@
         const isNursing = eventName === 'Nursing';
         bottleFields.classList.toggle('hidden', !(isBottle || isPumping));
         nursingFields.classList.toggle('hidden', !(isNursing || isPumping));
-        if (isPumping) {
-          amountLabel.textContent = 'Milk Pumped (mL)';
-          sideDurationLabel.textContent = 'Pumping Side & Duration (optional)';
-        } else {
-          amountLabel.textContent = 'Amount (mL)';
-          sideDurationLabel.textContent = 'Nursing Side & Duration';
-        }
+        sideDurationLabel.textContent = isPumping ? 'Pumping Side & Duration (optional)' : 'Nursing Side & Duration';
+        updateAmountLabels();
       }
 
       document.querySelectorAll('#eventGrid .event-btn').forEach(btn => {
@@ -1378,19 +1524,26 @@
       });
 
       // mL presets
-      const customMlInput = document.getElementById('customMlInput');
       document.querySelectorAll('#mlPresets .preset-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          const val = btn.getAttribute('data-ml');
-          customMlInput.value = val;
-          document.querySelectorAll('#mlPresets .preset-btn').forEach(b => b.classList.toggle('active', b === btn));
+          customMlInput.value = btn.getAttribute('data-ml');
+          syncPresetHighlight();
+          updateConversionHint();
         });
       });
-      customMlInput.addEventListener('input', () => {
-        const val = customMlInput.value;
-        document.querySelectorAll('#mlPresets .preset-btn').forEach(b => {
-          b.classList.toggle('active', b.getAttribute('data-ml') === val);
+
+      // oz presets
+      document.querySelectorAll('#ozPresets .preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          customMlInput.value = btn.getAttribute('data-oz');
+          syncPresetHighlight();
+          updateConversionHint();
         });
+      });
+
+      customMlInput.addEventListener('input', () => {
+        syncPresetHighlight();
+        updateConversionHint();
       });
 
       // Nursing / Pumping side selector
@@ -1414,6 +1567,9 @@
         const isPumping = selectedEvent === 'Pumping';
         const isNursing = selectedEvent === 'Nursing';
 
+        const rawAmount = parseFloat(customMlInput.value) || 0;
+        const amountMl = currentUnit === 'oz' ? ozToMl(rawAmount) : Math.round(rawAmount);
+
         const newEntry = {
           id: 'log-' + Date.now(),
           date,
@@ -1421,7 +1577,7 @@
           event: selectedEvent,
           side: isBottle ? 'Bottle' : ((isNursing || isPumping) ? selectedSide : 'N/A'),
           duration: (isNursing || isPumping) ? (parseInt(document.getElementById('durationInput').value, 10) || 0) : 0,
-          amount: (isBottle || isPumping) ? (parseInt(customMlInput.value, 10) || 0) : 0,
+          amount: (isBottle || isPumping) ? amountMl : 0,
           notes
         };
 
@@ -1432,7 +1588,7 @@
         updateHeaderCount();
         renderHistory();
         renderSummary();
-        showToast('Saved ' + selectedEvent + '!');
+        showToast('Saved ' + selectedEvent + ((isBottle || isPumping) ? ' (' + formatMlAndOz(amountMl) + ')' : '') + '!');
       });
 
       // History filters & sort
@@ -1454,8 +1610,17 @@
       const deleteModal = document.getElementById('deleteModal');
       const editModal = document.getElementById('editModal');
       const editEvent = document.getElementById('editEvent');
+      const editAmount = document.getElementById('editAmount');
+      const editOzHint = document.getElementById('editOzHint');
       const editBottleGroup = document.getElementById('editBottleGroup');
       const editNursingGroup = document.getElementById('editNursingGroup');
+
+      function updateEditOzHint() {
+        const ml = parseInt(editAmount.value, 10) || 0;
+        editOzHint.textContent = ml + ' mL ≈ ' + formatOz(ml);
+      }
+
+      editAmount.addEventListener('input', updateEditOzHint);
 
       function syncEditFieldVisibility() {
         const val = editEvent.value;
@@ -1473,7 +1638,8 @@
         if (!item) return;
         pendingEditId = id;
         editEvent.value = item.event || 'Formula Bottle';
-        document.getElementById('editAmount').value = item.amount || 0;
+        editAmount.value = item.amount || 0;
+        updateEditOzHint();
         document.getElementById('editSide').value = (item.side === 'Left' || item.side === 'Right' || item.side === 'Both') ? item.side : 'Both';
         document.getElementById('editDuration').value = item.duration || 0;
         document.getElementById('editDate').value = item.date || '';
@@ -1500,7 +1666,7 @@
           ...entries[idx],
           event: ev,
           side: isBottle ? 'Bottle' : ((isNursing || isPumping) ? document.getElementById('editSide').value : 'N/A'),
-          amount: (isBottle || isPumping) ? (parseInt(document.getElementById('editAmount').value, 10) || 0) : 0,
+          amount: (isBottle || isPumping) ? (parseInt(editAmount.value, 10) || 0) : 0,
           duration: (isNursing || isPumping) ? (parseInt(document.getElementById('editDuration').value, 10) || 0) : 0,
           date: document.getElementById('editDate').value || entries[idx].date,
           time: document.getElementById('editTime').value || entries[idx].time,
@@ -1626,9 +1792,9 @@
             const meta = getTypeMeta(e.event);
             let detail = '';
             if (e.event === 'Formula Bottle' || e.event === 'Pumped Bottle') {
-              detail = (e.amount || 0) + ' mL • Bottle';
+              detail = formatMlAndOz(e.amount) + ' • Bottle';
             } else if (e.event === 'Pumping') {
-              detail = (e.amount || 0) + ' mL pumped' + (e.side && e.side !== 'N/A' ? ' • ' + e.side : '') + (e.duration ? ' • ' + e.duration + ' min' : '');
+              detail = formatMlAndOz(e.amount) + ' pumped' + (e.side && e.side !== 'N/A' ? ' • ' + e.side : '') + (e.duration ? ' • ' + e.duration + ' min' : '');
             } else if (e.event === 'Nursing') {
               detail = (e.side || 'Both') + ' • ' + (e.duration || 0) + ' min';
             } else if (e.event === 'Poop') {
@@ -1705,6 +1871,7 @@
             '<div class="stat-box wide-pumping">' +
               '<div class="stat-label">Pumped Output (Mom)</div>' +
               '<div class="stat-value">' + d.pumpingMl + ' mL</div>' +
+              '<div class="stat-oz">' + formatOz(d.pumpingMl) + '</div>' +
               '<div class="stat-sub">' + d.pumpingCount + ' pumping session' + (d.pumpingCount === 1 ? '' : 's') + ' • Not counted in baby intake</div>' +
             '</div>'
           ) : '';
@@ -1716,16 +1883,19 @@
                 '<div class="stat-box wide">' +
                   '<div class="stat-label">Total Bottle Intake</div>' +
                   '<div class="stat-value">' + totalBottle + ' mL</div>' +
-                  '<div class="stat-sub">Formula: ' + d.formulaMl + ' mL • Pumped Milk Drank: ' + d.pumpedMl + ' mL</div>' +
+                  '<div class="stat-oz">' + formatOz(totalBottle) + '</div>' +
+                  '<div class="stat-sub">Formula: ' + formatMlAndOz(d.formulaMl) + ' • Pumped: ' + formatMlAndOz(d.pumpedMl) + '</div>' +
                 '</div>' +
                 pumpingCard +
                 '<div class="stat-box">' +
                   '<div class="stat-label">Formula</div>' +
                   '<div class="stat-value">' + d.formulaMl + ' mL</div>' +
+                  '<div class="stat-oz">' + formatOz(d.formulaMl) + '</div>' +
                 '</div>' +
                 '<div class="stat-box">' +
                   '<div class="stat-label">Pumped Bottle</div>' +
                   '<div class="stat-value">' + d.pumpedMl + ' mL</div>' +
+                  '<div class="stat-oz">' + formatOz(d.pumpedMl) + '</div>' +
                 '</div>' +
                 '<div class="stat-box">' +
                   '<div class="stat-label">Nursing</div>' +
@@ -1778,6 +1948,15 @@
       // Init
       const savedTheme = (() => { try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; } })();
       applyTheme(savedTheme || 'dark');
+      const savedUnit = (() => { try { return localStorage.getItem(UNIT_KEY); } catch (e) { return null; } })();
+      if (savedUnit === 'oz' || savedUnit === 'ml') {
+        setUnit(savedUnit, false);
+        customMlInput.value = savedUnit === 'oz' ? '2' : '30';
+        syncPresetHighlight();
+        updateConversionHint();
+      } else {
+        updateConversionHint();
+      }
       entries = loadLogs();
       doctorNotes = loadDoctor();
       saveLogs();
@@ -1829,7 +2008,7 @@
           selectEventUI('Nursing');
         } else if (text.includes('sleep') || text.includes('nap') || text.includes('woke') || text.includes('awake')) {
           selectEventUI('Sleep/Other');
-        } else if (text.includes('formula') || text.includes('bottle') || text.includes('enfamil') || text.includes('ml')) {
+        } else if (text.includes('formula') || text.includes('bottle') || text.includes('enfamil') || text.includes('ml') || text.includes('oz') || text.includes('ounce')) {
           selectEventUI('Formula Bottle');
         }
 
@@ -1842,17 +2021,25 @@
           selectSideUI('Right');
         }
 
-        // 3. Detect numbers (mL for bottles/pumping, min for nursing)
-        const numMatch = text.match(/(\d+)\s*(ml|milliliters|m\s*l|min|mins|minutes)?/);
+        // 3. Detect numbers (supports oz/ounces with decimals and mL/min)
+        const numMatch = text.match(/(\d+(?:\.\d+)?)\s*(ounces?|oz|ml|milliliters|m\s*l|min|mins|minutes)?/);
         if (numMatch) {
-          const val = parseInt(numMatch[1], 10);
+          const val = parseFloat(numMatch[1]);
+          const unitWord = numMatch[2] || '';
           if (selectedEvent === 'Nursing') {
-            document.getElementById('durationInput').value = val;
+            document.getElementById('durationInput').value = Math.round(val);
           } else if (selectedEvent === 'Formula Bottle' || selectedEvent === 'Pumped Bottle' || selectedEvent === 'Pumping') {
-            customMlInput.value = val;
-            document.querySelectorAll('#mlPresets .preset-btn').forEach(b => {
-              b.classList.toggle('active', parseInt(b.getAttribute('data-ml'), 10) === val);
-            });
+            if (unitWord.startsWith('oz') || unitWord.startsWith('ounce')) {
+              setUnit('oz', false);
+              customMlInput.value = val;
+            } else if (unitWord.startsWith('ml') || unitWord.startsWith('m l') || unitWord.startsWith('milliliter')) {
+              setUnit('ml', false);
+              customMlInput.value = Math.round(val);
+            } else {
+              customMlInput.value = currentUnit === 'oz' ? val : Math.round(val);
+            }
+            syncPresetHighlight();
+            updateConversionHint();
           }
         }
 
@@ -1894,7 +2081,7 @@
               voiceBtn.classList.add('listening');
               voiceIcon.textContent = '⏹️';
               voiceBtnText.textContent = 'Listening... Tap to Stop';
-              voiceStatus.textContent = 'Speak now: e.g. "pumped 45 mL"';
+              voiceStatus.textContent = 'Speak now: e.g. "2 oz formula"';
             };
 
             recognition.onresult = (event) => {
