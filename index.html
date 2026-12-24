@@ -125,55 +125,61 @@
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-      padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+      padding-top: env(safe-area-inset-top, 0px);
     }
 
     .header-inner {
       max-width: 540px;
       margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
+    .banner-wrap {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      background: #0b1120;
     }
 
-    .brand-icon {
+    .header-banner {
+      width: 100%;
+      height: 108px;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+
+    .header-theme-btn {
+      position: absolute;
+      top: 10px;
+      right: 12px;
       width: 36px;
       height: 36px;
       border-radius: 12px;
-      background: var(--accent-soft);
-      color: var(--accent-text);
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 18px;
-      flex-shrink: 0;
-    }
-
-    .brand-title {
       font-size: 16px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin: 0;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      transition: transform 0.1s ease;
     }
 
-    .brand-sub {
-      font-size: 11px;
-      color: var(--text-muted);
-      margin: 1px 0 0;
+    .header-theme-btn:active {
+      transform: scale(0.93);
+    }
+
+    .header-status-bar {
       display: flex;
       align-items: center;
-      gap: 5px;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
     }
 
     .status-dot {
@@ -184,44 +190,11 @@
       display: inline-block;
     }
 
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .icon-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
-      transition: transform 0.1s ease;
-    }
-
-    .icon-btn:active {
-      transform: scale(0.93);
-    }
-
     /* ======================== MAIN CONTAINER ======================== */
     .container {
       max-width: 540px;
       margin: 0 auto;
       padding: 14px;
-    }
-
-    .app-banner {
-      width: 100%;
-      border-radius: 16px;
-      margin-bottom: 14px;
-      display: block;
-      box-shadow: var(--shadow);
-      border: 1px solid var(--border);
     }
 
     .card {
@@ -965,20 +938,15 @@
   <!-- ======================== HEADER ======================== -->
   <header class="app-header">
     <div class="header-inner">
-      <div class="brand">
-        <div class="brand-icon">🍼</div>
-        <div>
-          <h1 class="brand-title">Oz &amp; Ends</h1>
-          <div class="brand-sub">
-            <span class="status-dot"></span>
-            <span id="entryCountLabel">31 entries saved locally</span>
-          </div>
-        </div>
-      </div>
-      <div class="header-actions">
-        <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="Toggle theme">
+      <div class="banner-wrap">
+        <img src="70CBF567-CB73-49C3-8F12-0AB1C159EDE6.jpeg" alt="Oz & Ends" class="header-banner" />
+        <button id="themeToggleBtn" type="button" class="header-theme-btn" aria-label="Toggle theme">
           <span id="themeIcon">☀️</span>
         </button>
+      </div>
+      <div class="header-status-bar">
+        <span class="status-dot"></span>
+        <span id="entryCountLabel">31 entries saved locally</span>
       </div>
     </div>
   </header>
@@ -988,8 +956,6 @@
 
     <!-- ==================== TAB 1: QUICK LOG ==================== -->
     <section id="tab-log">
-      <img src="70CBF567-CB73-49C3-8F12-0AB1C159EDE6.jpeg" alt="Oz & Ends" class="app-banner" />
-
       <div class="card" style="padding: 12px 14px;">
         <button id="voiceLogBtn" type="button" class="voice-btn">
           <span id="voiceIcon">🎙️</span>
