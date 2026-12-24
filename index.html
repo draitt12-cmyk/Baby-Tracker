@@ -111,7 +111,6 @@
       background: none;
     }
 
-    /* Critical: strictly hide elements with .hidden */
     .hidden {
       display: none !important;
     }
@@ -191,6 +190,48 @@
       display: inline-block;
     }
 
+    /* Live 2-Hour Pump Countdown Bar */
+    .pump-timer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      border-top: 1px solid var(--border);
+      background: var(--pumping-soft);
+      color: var(--pumping);
+    }
+
+    .pump-timer-bar.due {
+      background: var(--poop-soft);
+      color: var(--poop);
+    }
+
+    .pump-timer-text {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .pump-ics-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .pump-ics-btn:active {
+      transform: scale(0.95);
+    }
+
     /* ======================== MAIN CONTAINER ======================== */
     .container {
       max-width: 540px;
@@ -256,6 +297,39 @@
       font-weight: 700;
       color: var(--accent-text);
       margin-top: 6px;
+    }
+
+    /* ======================== EXPORT BAR (SUMMARY) ======================== */
+    .export-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .export-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 10px;
+      border-radius: 13px;
+      background: var(--bg-elev);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform 0.1s ease;
+    }
+
+    .export-btn.span-2 {
+      grid-column: span 2;
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .export-btn:active {
+      transform: scale(0.96);
     }
 
     /* ======================== QUICK LOG TAB ======================== */
@@ -949,6 +1023,13 @@
         <span class="status-dot"></span>
         <span id="entryCountLabel">31 entries saved locally</span>
       </div>
+      <div id="pumpTimerBar" class="pump-timer-bar">
+        <div class="pump-timer-text">
+          <span>🧴</span>
+          <span id="pumpTimerLabel">Log a pump to start 2h countdown</span>
+        </div>
+        <button id="pumpIcsBtn" type="button" class="pump-ics-btn">+2h Alert</button>
+      </div>
     </div>
   </header>
 
@@ -994,7 +1075,7 @@
           </button>
           <button type="button" class="event-btn span-2" data-event="Pumping">
             <span class="event-emoji">🧴</span>
-            <span>Pumping (Output / Stash)<span class="meta">Milk pumped by mom (mL / oz) — separate from baby intake</span></span>
+            <span>Pumping (Output / Stash)<span class="meta">Milk pumped by mom (mL / oz) — starts 2h reminder</span></span>
           </button>
         </div>
       </div>
@@ -1088,6 +1169,14 @@
 
     <!-- ==================== TAB 3: SUMMARY ==================== -->
     <section id="tab-summary" class="hidden">
+      <div class="card">
+        <p class="section-label">Export / Share for Appointments</p>
+        <div class="export-grid">
+          <button id="exportCsvBtn" type="button" class="export-btn">📊 Download CSV</button>
+          <button id="exportReportBtn" type="button" class="export-btn">🩺 Doctor Report (.txt)</button>
+          <button id="copyReportBtn" type="button" class="export-btn span-2">📋 Copy Summary to Clipboard</button>
+        </div>
+      </div>
       <div id="summaryList"></div>
     </section>
 
@@ -1148,7 +1237,7 @@
     </div>
   </nav>
 
-  <!-- ======================== DELETE CONFIRM MODAL (HIDDEN BY DEFAULT) ======================== -->
+  <!-- ======================== DELETE CONFIRM MODAL ======================== -->
   <div id="deleteModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
     <div class="modal-box">
       <div class="modal-emoji">🗑️</div>
@@ -1161,7 +1250,7 @@
     </div>
   </div>
 
-  <!-- ======================== EDIT ENTRY MODAL (HIDDEN BY DEFAULT) ======================== -->
+  <!-- ======================== EDIT ENTRY MODAL ======================== -->
   <div id="editModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
     <div class="modal-box modal-left">
       <h3 id="editModalTitle" class="modal-title" style="text-align:center; margin-bottom:14px;">Edit Entry</h3>
@@ -1231,6 +1320,7 @@
       const THEME_KEY = 'newborn_tracker_theme_v1';
       const UNIT_KEY = 'newborn_tracker_unit_v1';
       const ML_PER_OZ = 29.5735;
+      const PUMP_INTERVAL_MS = 2 * 60 * 60 * 1000; // 2 hours
 
       function mlToOz(ml) {
         return (Number(ml) || 0) / ML_PER_OZ;
@@ -1368,8 +1458,200 @@
         el.textContent = msg;
         el.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
       }
+
+      // ======================== 2-HOUR PUMP COUNTDOWN & .ICS ALERT ========================
+      function getLastPumpDate() {
+        const pumps = entries.filter(e => e.event === 'Pumping' && e.date && e.time);
+        if (pumps.length === 0) return null;
+        pumps.sort((a, b) => (b.date + ' ' + b.time).localeCompare(a.date + ' ' + a.time));
+        const latest = pumps[0];
+        const [y, m, d] = latest.date.split('-').map(Number);
+        const [hh, mm] = latest.time.split(':').map(Number);
+        return new Date(y, m - 1, d, hh, mm, 0, 0);
+      }
+
+      function updatePumpTimer() {
+        const bar = document.getElementById('pumpTimerBar');
+        const label = document.getElementById('pumpTimerLabel');
+        const lastPump = getLastPumpDate();
+        if (!lastPump) {
+          bar.classList.remove('due');
+          label.textContent = 'Log a pump to start 2h countdown';
+          return;
+        }
+        const nextPump = new Date(lastPump.getTime() + PUMP_INTERVAL_MS);
+        const diffMs = nextPump.getTime() - Date.now();
+        const totalMin = Math.round(Math.abs(diffMs) / 60000);
+        const hrs = Math.floor(totalMin / 60);
+        const mins = totalMin % 60;
+        const timeStr = hrs > 0 ? (hrs + 'h ' + mins + 'm') : (mins + 'm');
+
+        if (diffMs > 0) {
+          bar.classList.remove('due');
+          label.textContent = 'Next pump in ' + timeStr;
+        } else {
+          bar.classList.add('due');
+          label.textContent = 'Pump reminder due! (' + timeStr + ' ago)';
+        }
+      }
+
+      function toIcsUtc(date) {
+        return date.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+      }
+
+      function triggerPumpIcs(baseDate) {
+        const startBase = baseDate instanceof Date ? baseDate : (getLastPumpDate() || new Date());
+        const alarmTime = new Date(startBase.getTime() + PUMP_INTERVAL_MS);
+        const endTime = new Date(alarmTime.getTime() + 15 * 60 * 1000);
+        const ics = [
+          'BEGIN:VCALENDAR',
+          'VERSION:2.0',
+          'PRODID:-//Oz & Ends//Baby Tracker//EN',
+          'BEGIN:VEVENT',
+          'UID:pump-' + Date.now() + '@ozandends',
+          'DTSTAMP:' + toIcsUtc(new Date()),
+          'DTSTART:' + toIcsUtc(alarmTime),
+          'DTEND:' + toIcsUtc(endTime),
+          'SUMMARY:Pump Reminder (Oz & Ends)',
+          'DESCRIPTION:2 hours since the last logged pump session.',
+          'BEGIN:VALARM',
+          'TRIGGER:PT0M',
+          'ACTION:DISPLAY',
+          'DESCRIPTION:Time to pump!',
+          'END:VALARM',
+          'END:VEVENT',
+          'END:VCALENDAR'
+        ].join('\r\n');
+
+        const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'pump-reminder.ics';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Calendar alert created for +2h!');
+      }
+
+      document.getElementById('pumpIcsBtn').addEventListener('click', () => {
+        triggerPumpIcs(getLastPumpDate() || new Date());
+      });
+
+      // ======================== EXPORT / SHARE TOOLS ========================
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function buildCsvContent() {
+        const header = ['Date', 'Time', 'Event', 'Side', 'Duration (min)', 'Amount (mL)', 'Amount (oz)', 'Notes'];
+        const sorted = [...entries].sort((a, b) => (a.date + ' ' + a.time).localeCompare(b.date + ' ' + b.time));
+        const escapeCsv = (val) => '"' + String(val ?? '').replace(/"/g, '""') + '"';
+        const rows = sorted.map(e => [
+          e.date,
+          e.time,
+          e.event,
+          e.side || '',
+          e.duration || 0,
+          e.amount || 0,
+          e.amount ? mlToOz(e.amount).toFixed(1) : '0.0',
+          e.notes || ''
+        ].map(escapeCsv).join(','));
+        return [header.map(escapeCsv).join(','), ...rows].join('\r\n');
+      }
+
+      function buildDoctorReportText() {
+        const lines = [];
+        lines.push('OZ & ENDS — BABY CARE SUMMARY REPORT');
+        lines.push('Generated: ' + new Date().toLocaleString());
+        lines.push('Total Entries: ' + entries.length);
+        lines.push('');
+
+        const byDay = {};
+        entries.forEach(e => {
+          if (!byDay[e.date]) {
+            byDay[e.date] = { wet: 0, poop: 0, nursingCount: 0, nursingMin: 0, formulaMl: 0, pumpedMl: 0, pumpingCount: 0, pumpingMl: 0 };
+          }
+          const d = byDay[e.date];
+          if (e.event === 'Wet Diaper') d.wet++;
+          if (e.event === 'Poop') d.poop++;
+          if (e.event === 'Nursing') { d.nursingCount++; d.nursingMin += Number(e.duration) || 0; }
+          if (e.event === 'Formula Bottle') d.formulaMl += Number(e.amount) || 0;
+          if (e.event === 'Pumped Bottle') d.pumpedMl += Number(e.amount) || 0;
+          if (e.event === 'Pumping') { d.pumpingCount++; d.pumpingMl += Number(e.amount) || 0; }
+        });
+
+        const dates = Object.keys(byDay).sort((a, b) => b.localeCompare(a));
+        lines.push('=== DAILY BREAKDOWN ===');
+        dates.forEach(date => {
+          const d = byDay[date];
+          const totalBottle = d.formulaMl + d.pumpedMl;
+          lines.push('');
+          lines.push(formatDatePretty(date));
+          lines.push('  • Total Bottle Intake: ' + formatMlAndOz(totalBottle));
+          lines.push('    - Formula: ' + formatMlAndOz(d.formulaMl));
+          lines.push('    - Pumped Bottle: ' + formatMlAndOz(d.pumpedMl));
+          lines.push('  • Nursing: ' + d.nursingCount + ' sessions (' + d.nursingMin + ' min total)');
+          lines.push('  • Diapers: ' + (d.wet + d.poop) + ' total (Wet: ' + d.wet + ', Poop: ' + d.poop + ')');
+          if (d.pumpingCount > 0) {
+            lines.push('  • Pumped Output (Mom): ' + formatMlAndOz(d.pumpingMl) + ' across ' + d.pumpingCount + ' sessions');
+          }
+        });
+
+        if (doctorNotes.length > 0) {
+          lines.push('');
+          lines.push('=== PEDIATRICIAN VISITS / NOTES ===');
+          doctorNotes.forEach(v => {
+            lines.push('');
+            lines.push(formatDatePretty(v.date));
+            if (v.weight) lines.push('  • Weight: ' + v.weight);
+            if (v.length) lines.push('  • Length: ' + v.length);
+            if (v.head) lines.push('  • Head Circ.: ' + v.head);
+            if (v.notes) lines.push('  • Notes: ' + v.notes);
+          });
+        }
+
+        return lines.join('\n');
+      }
+
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const stamp = new Date().toISOString().slice(0, 10);
+        downloadFile('oz-and-ends-log-' + stamp + '.csv', buildCsvContent(), 'text/csv;charset=utf-8');
+        showToast('CSV downloaded!');
+      });
+
+      document.getElementById('exportReportBtn').addEventListener('click', () => {
+        const stamp = new Date().toISOString().slice(0, 10);
+        downloadFile('oz-and-ends-report-' + stamp + '.txt', buildDoctorReportText(), 'text/plain;charset=utf-8');
+        showToast('Doctor report downloaded!');
+      });
+
+      document.getElementById('copyReportBtn').addEventListener('click', async () => {
+        const text = buildDoctorReportText();
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('Summary copied to clipboard!');
+        } catch (e) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('Summary copied!');
+        }
+      });
 
       // Theme
       function applyTheme(theme) {
@@ -1490,7 +1772,6 @@
         });
       });
 
-      // mL presets
       document.querySelectorAll('#mlPresets .preset-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           customMlInput.value = btn.getAttribute('data-ml');
@@ -1499,7 +1780,6 @@
         });
       });
 
-      // oz presets
       document.querySelectorAll('#ozPresets .preset-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           customMlInput.value = btn.getAttribute('data-oz');
@@ -1513,7 +1793,6 @@
         updateConversionHint();
       });
 
-      // Nursing / Pumping side selector
       document.querySelectorAll('#sideRow .chip-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           selectedSide = btn.getAttribute('data-side');
@@ -1553,9 +1832,14 @@
         document.getElementById('notesInput').value = '';
         setNowInputs();
         updateHeaderCount();
+        updatePumpTimer();
         renderHistory();
         renderSummary();
-        showToast('Saved ' + selectedEvent + ((isBottle || isPumping) ? ' (' + formatMlAndOz(amountMl) + ')' : '') + '!');
+        if (isPumping) {
+          showToast('Pump saved! Tap "+2h Alert" at top for reminder.');
+        } else {
+          showToast('Saved ' + selectedEvent + (isBottle ? ' (' + formatMlAndOz(amountMl) + ')' : '') + '!');
+        }
       });
 
       // History filters & sort
@@ -1640,6 +1924,7 @@
           notes: document.getElementById('editNotes').value.trim()
         };
         saveLogs();
+        updatePumpTimer();
         renderHistory();
         renderSummary();
         pendingEditId = null;
@@ -1662,6 +1947,7 @@
           entries = entries.filter(e => e.id !== pendingDeleteId);
           saveLogs();
           updateHeaderCount();
+          updatePumpTimer();
           renderHistory();
           renderSummary();
           showToast('Entry deleted');
@@ -1670,7 +1956,6 @@
         deleteModal.classList.remove('open');
       });
 
-      // Close modal on backdrop tap
       [deleteModal, editModal].forEach(modal => {
         modal.addEventListener('click', (e) => {
           if (e.target === modal) modal.classList.remove('open');
@@ -1929,6 +2214,8 @@
       saveLogs();
       setNowInputs();
       updateHeaderCount();
+      updatePumpTimer();
+      setInterval(updatePumpTimer, 30000);
       renderHistory();
       renderSummary();
       renderDoctor();
@@ -1962,7 +2249,6 @@
         const text = (rawText || '').toLowerCase().trim();
         if (!text) return;
 
-        // 1. Detect event type
         if (text.includes('poop') || text.includes('dirty') || text.includes('stool') || text.includes('bm')) {
           selectEventUI('Poop');
         } else if (text.includes('wet') || text.includes('pee')) {
@@ -1979,7 +2265,6 @@
           selectEventUI('Formula Bottle');
         }
 
-        // 2. Detect nursing / pumping side
         if (text.includes('both')) {
           selectSideUI('Both');
         } else if (text.includes('left')) {
@@ -1988,7 +2273,6 @@
           selectSideUI('Right');
         }
 
-        // 3. Detect numbers (supports oz/ounces with decimals and mL/min)
         const numMatch = text.match(/(\d+(?:\.\d+)?)\s*(ounces?|oz|ml|milliliters|m\s*l|min|mins|minutes)?/);
         if (numMatch) {
           const val = parseFloat(numMatch[1]);
@@ -2010,7 +2294,6 @@
           }
         }
 
-        // 4. Put original transcript in notes for quick review/context
         document.getElementById('notesInput').value = rawText;
         voiceStatus.textContent = 'Auto-filled from: "' + rawText + '" — review & tap Save Entry';
         showToast('Auto-filled!');
@@ -2080,7 +2363,6 @@
         });
       }
 
-      // Auto-fill when dictating directly into the Notes field with the iPhone keyboard mic
       const notesInputEl = document.getElementById('notesInput');
       if (notesInputEl) {
         notesInputEl.addEventListener('change', () => {
