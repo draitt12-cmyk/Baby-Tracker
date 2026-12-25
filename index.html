@@ -1192,6 +1192,19 @@
         </div>
         <div id="lastBackupLabel" class="voice-status" style="margin-top:8px;">Auto-backups run twice daily (AM &amp; PM) in Firestore.</div>
       </div>
+
+      <div class="card" id="pumpChartCard">
+        <div class="label-row">
+          <p class="section-label">🧴 Pumped Milk Progress</p>
+          <div class="unit-toggle" id="chartUnitToggle">
+            <button type="button" class="unit-btn active" data-cunit="oz">oz</button>
+            <button type="button" class="unit-btn" data-cunit="ml">mL</button>
+          </div>
+        </div>
+        <div id="pumpChartSvgWrap" style="width:100%; overflow-x:auto;"></div>
+        <div id="pumpChartStats" class="conversion-hint" style="margin-top:8px;"></div>
+      </div>
+
       <div id="summaryList"></div>
     </section>
 
@@ -1411,6 +1424,7 @@
       let selectedEvent = 'Formula Bottle';
       let selectedSide = 'Both';
       let currentUnit = 'ml';
+      let chartUnit = 'oz';
       let activeFilter = 'All';
       let sortNewestFirst = true;
       let pendingDeleteId = null;
@@ -1694,6 +1708,73 @@
         triggerPumpIcs(getLastPumpDate() || new Date());
       });
 
+      // ======================== PUMPED MILK PROGRESS CHART ========================
+      document.querySelectorAll('#chartUnitToggle .unit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          chartUnit = btn.getAttribute('data-cunit');
+          document.querySelectorAll('#chartUnitToggle .unit-btn').forEach(b => b.classList.toggle('active', b === btn));
+          renderPumpChart();
+        });
+      });
+
+      function renderPumpChart() {
+        const wrap = document.getElementById('pumpChartSvgWrap');
+        const statsEl = document.getElementById('pumpChartStats');
+        if (!wrap || !statsEl) return;
+
+        const byDay = {};
+        let totalSessions = 0;
+        let totalMl = 0;
+        entries.filter(e => e.event === 'Pumping').forEach(e => {
+          if (!byDay[e.date]) byDay[e.date] = { ml: 0, count: 0 };
+          const amt = Number(e.amount) || 0;
+          byDay[e.date].ml += amt;
+          byDay[e.date].count += 1;
+          totalMl += amt;
+          totalSessions += 1;
+        });
+
+        const dates = Object.keys(byDay).sort((a, b) => a.localeCompare(b));
+        if (dates.length === 0) {
+          wrap.innerHTML = '<div class="empty-state" style="padding:18px;">Log a Pumping session to see your progress graph!</div>';
+          statsEl.textContent = '';
+          return;
+        }
+
+        const values = dates.map(d => chartUnit === 'oz' ? Number(mlToOz(byDay[d].ml).toFixed(1)) : Math.round(byDay[d].ml));
+        const maxVal = Math.max(...values, 1);
+        const bestMl = Math.max(...dates.map(d => byDay[d].ml));
+        const avgPerSessionMl = totalSessions ? (totalMl / totalSessions) : 0;
+
+        const barW = 36;
+        const gap = 14;
+        const chartH = 120;
+        const topPad = 22;
+        const botPad = 24;
+        const svgW = Math.max(dates.length * (barW + gap) + gap, 260);
+        const svgH = chartH + topPad + botPad;
+
+        const bars = dates.map((d, i) => {
+          const val = values[i];
+          const h = Math.max((val / maxVal) * chartH, 4);
+          const x = gap + i * (barW + gap);
+          const y = topPad + (chartH - h);
+          const shortDate = d.slice(5); // MM-DD
+          const label = chartUnit === 'oz' ? val + ' oz' : val + '';
+          return (
+            '<rect x="' + x + '" y="' + y + '" width="' + barW + '" height="' + h + '" rx="8" fill="var(--pumping)" opacity="0.9"></rect>' +
+            '<text x="' + (x + barW / 2) + '" y="' + (y - 6) + '" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">' + label + '</text>' +
+            '<text x="' + (x + barW / 2) + '" y="' + (topPad + chartH + 16) + '" text-anchor="middle" font-size="10" font-weight="600" fill="var(--text-muted)">' + shortDate + '</text>'
+          );
+        }).join('');
+
+        wrap.innerHTML = '<svg width="' + svgW + '" height="' + svgH + '" viewBox="0 0 ' + svgW + ' ' + svgH + '" style="display:block; margin:0 auto;">' + bars + '</svg>';
+        statsEl.textContent =
+          'Best day: ' + (chartUnit === 'oz' ? formatOz(bestMl) : Math.round(bestMl) + ' mL') +
+          ' • Avg/session: ' + (chartUnit === 'oz' ? formatOz(avgPerSessionMl) : Math.round(avgPerSessionMl) + ' mL') +
+          ' • ' + totalSessions + ' total sessions';
+      }
+
       // ======================== EXPORT / SHARE TOOLS ========================
       function downloadFile(filename, content, mimeType) {
         const blob = new Blob([content], { type: mimeType });
@@ -1876,6 +1957,7 @@
         try { localStorage.setItem(UNIT_KEY, unit); } catch (e) {}
 
         document.querySelectorAll('.unit-btn').forEach(b => {
+          if (b.closest('#chartUnitToggle')) return;
           b.classList.toggle('active', b.getAttribute('data-unit') === unit);
         });
         mlPresets.classList.toggle('hidden', unit !== 'ml');
@@ -1898,6 +1980,7 @@
       }
 
       document.querySelectorAll('.unit-btn').forEach(btn => {
+        if (btn.closest('#chartUnitToggle')) return;
         btn.addEventListener('click', () => setUnit(btn.getAttribute('data-unit'), true));
       });
 
@@ -2256,6 +2339,7 @@
       }
 
       function renderSummary() {
+        renderPumpChart();
         const container = document.getElementById('summaryList');
         const byDay = {};
         entries.forEach(e => {
